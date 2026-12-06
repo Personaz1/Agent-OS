@@ -8,12 +8,20 @@ if [ "${1:-}" = "--demo" ]; then
   export AGENT_OS_EVOLUTION_ENABLE=0
   export AGENT_OS_KILO_ENABLE=0
   export AGENT_OS_OPENROUTER_ENABLE=0
+elif [ "${1:-}" = "--free" ]; then
+  export AGENT_OS_DEMO=0
+  export AGENT_OS_KILO_ENABLE=1
 elif [ "$#" -gt 0 ]; then
-  echo 'Usage: bash start.sh [--demo]'; exit 2
+  echo 'Usage: bash start.sh [--demo|--free]'; exit 2
+else
+  export AGENT_OS_DEMO=0
 fi
-if ! command -v python3 >/dev/null; then echo "Python 3.11+ required"; exit 1; fi
-python3 -c 'import sys; assert sys.version_info >= (3,11), "Python 3.11+ required"'
-if [ ! -x .venv/bin/python ]; then python3 -m venv .venv; fi
+if [ ! -x .venv/bin/python ]; then
+  if ! command -v python3 >/dev/null; then echo "Python 3.11+ required"; exit 1; fi
+  python3 -c 'import sys; assert sys.version_info >= (3,11), "Python 3.11+ required"'
+  python3 -m venv .venv
+fi
+.venv/bin/python -c 'import sys; assert sys.version_info >= (3,11), "Python 3.11+ required"'
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python -m unittest discover -s tests -v
 exec .venv/bin/python launch.py
