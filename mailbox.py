@@ -1,0 +1,85 @@
+"""Owner-authorized, outbound-only GitHub task intake. Text analysis only."""
+import os
+import re
+import json
+import subprocess
+import httpx
+import orchestrator as q
+import demo_mode
+
+TEST_REPO="Personaz1/Agent-OS"
+TEST_NUMBER=2
+TEST_AUTHOR=195683749
+TEST_TITLE="[Agent OS] Public smoke test"
+TEST_BODY="Non-confidential test task for the Agent OS local mailbox. Produce a concise checklist for verifying a local AI task queue: admission, execution, failure handling and review. Return text only; do not modify files, run commands, access accounts or contact external systems."
+
+def mode():
+    if demo_mode.enabled():
+        return "disabled"
+    if os.environ.get("AGENT_OS_MAILBOX_TEST")=="1":
+        return "public-test"
+    if os.environ.get("AGENT_OS_MAILBOX_REPO") and os.environ.get("AGENT_OS_MAILBOX_AUTHOR_ID"):
+        return "private"
+    return "disabled"
+
+def import_issue(repo, issue, public=False):
+    if demo_mode.enabled():
+        return None
+    if public:
+        if mode()!="public-test" or repo!=TEST_REPO or issue.get("number")!=TEST_NUMBER or issue.get("title")!=TEST_TITLE or issue.get("body")!=TEST_BODY:
+            return None
+        author=TEST_AUTHOR
+    else:
+        if mode()!="private" or repo!=os.environ.get("AGENT_OS_MAILBOX_REPO"):
+            return None
+        author=int(os.environ["AGENT_OS_MAILBOX_AUTHOR_ID"])
+    if issue.get("state")!="open" or issue.get("pull_request") or issue.get("user",{}).get("id")!=author:
+        return None
+    title=issue.get("title") or ""
+    body=issue.get("body") or ""
+    number=issue.get("number")
+    if not isinstance(number,int) or number<=0 or not title.startswith("[Agent OS] ") or not body.strip() or len(body)>10000:
+        return None
+    source=f"github:{repo.lower()}#{number}"
+    q.init()
+    with q.db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        if c.execute("SELECT 1 FROM jobs WHERE source=?",(source,)).fetchone():
+            return None
+        # Public test exact text is nonconfidential. Private tasks stay local.
+        return c.execute("INSERT INTO jobs(project,prompt,source,external,created,engine) VALUES(?,?,?,?,strftime('%s','now'),'analysis')",
+                         ("Agent-OS",title+"\n"+body,source,int(public))).lastrowid
+
+def gh_json(endpoint):
+    p=subprocess.run(["gh","api","--method","GET",endpoint],stdin=subprocess.DEVNULL,
+                     capture_output=True,text=True,timeout=20,check=True)
+    return json.loads(p.stdout)
+
+def poll():
+    current=mode()
+    if current=="disabled":
+        return []
+    if current=="public-test":
+        with httpx.Client(timeout=10,trust_env=False,follow_redirects=False) as c:
+            r=c.get(f"https://api.github.com/repos/{TEST_REPO}/issues/{TEST_NUMBER}",headers={"Accept":"application/vnd.github+json"})
+            r.raise_for_status()
+            issue=r.json()
+        job=import_issue(TEST_REPO,issue,public=True)
+        return [job] if job else []
+    repo=os.environ["AGENT_OS_MAILBOX_REPO"]
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",repo):
+        raise ValueError("Invalid mailbox repository")
+    metadata=gh_json("repos/"+repo)
+    if metadata.get("private") is not True:
+        raise ValueError("Private mailbox repository required")
+    issues=gh_json("repos/"+repo+"/issues?state=open&per_page=100&sort=created&direction=desc")
+    jobs=[]
+    for issue in reversed(issues):
+        job=import_issue(repo,issue)
+        if job:
+            jobs.append(job)
+    return jobs
+
+def status():
+    return {"mode":mode(),"test_issue":TEST_NUMBER if mode()=="public-test" else None,
+            "repo":TEST_REPO if mode()=="public-test" else os.environ.get("AGENT_OS_MAILBOX_REPO") if mode()=="private" else None}
