@@ -216,6 +216,11 @@ if __name__=="__main__":
     if args.once:
         work_once()
     else:
+        import evolution
+        next_evolution_check=0
         while True:
+            if time.monotonic()>=next_evolution_check:
+                evolution.schedule()
+                next_evolution_check=time.monotonic()+60
             if not work_once():
                 time.sleep(2)
