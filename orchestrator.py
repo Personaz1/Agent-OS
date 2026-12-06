@@ -13,6 +13,8 @@ LOCAL_MODEL = os.environ.get("AGENT_OS_LOCAL_MODEL", "qwen2.5:3b")
 FREE_MODEL = "openrouter/free"
 # Conservative self-imposed rolling limits, not a promise of provider capacity.
 DAILY_LIMIT, MINUTE_LIMIT = 50, 20
+KILO_HOURLY_LIMIT = 200
+KILO_MODEL = "kilo-auto/free"
 
 @contextmanager
 def db():
@@ -59,7 +61,7 @@ def claim():
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
         # No automatic replay of interrupted jobs.
-        c.execute("UPDATE jobs SET state='failed',finished=?,error='Worker interrupted; resubmit explicitly' WHERE state='running' AND started<?",(time.time(),time.time()-300))
+        c.execute("UPDATE jobs SET state='failed',finished=?,error='Worker interrupted; resubmit explicitly' WHERE state='running' AND started<?",(time.time(),time.time()-900))
         row=c.execute("SELECT * FROM jobs WHERE state='queued' ORDER BY id LIMIT 1").fetchone()
         if row:
             c.execute("UPDATE jobs SET state='running',started=? WHERE id=?",(time.time(),row["id"]))
@@ -98,15 +100,38 @@ def cooldown(seconds):
     with db() as c:
         c.execute("INSERT INTO cooldowns VALUES('openrouter',?) ON CONFLICT(pool) DO UPDATE SET until=MAX(until,excluded.until)",(time.time()+seconds,))
 
+def kilo_enabled():
+    return os.environ.get("AGENT_OS_KILO_ENABLE")=="1"
+
+def kilo_remaining(c,now):
+    used=c.execute("SELECT count(*) FROM attempts WHERE pool='kilo' AND at>?",(now-3600,)).fetchone()[0]
+    return max(0,KILO_HOURLY_LIMIT-used)
+
+def reserve_kilo():
+    init()
+    now=time.time()
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        if c.execute("SELECT 1 FROM cooldowns WHERE pool='kilo' AND until>?",(now,)).fetchone() or not kilo_remaining(c,now):
+            return False
+        c.execute("DELETE FROM attempts WHERE at<?",(now-86400,))
+        c.execute("INSERT INTO attempts(pool,at) VALUES('kilo',?)",(now,))
+        return True
+
 def providers():
     init()
     with db() as c:
         daily,minute=remaining(c,time.time())
         row=c.execute("SELECT until FROM cooldowns WHERE pool='openrouter'").fetchone()
+        kilo_left=kilo_remaining(c,time.time())
+        kilo_row=c.execute("SELECT until FROM cooldowns WHERE pool='kilo'").fetchone()
     return [{"id":"ollama","model":LOCAL_MODEL,"enabled":True,"mode":"local"},
             {"id":"openrouter","model":FREE_MODEL,"enabled":external_enabled(),
              "remaining_rolling_24h":daily,"remaining_rolling_minute":minute,
-             "cooldown_until":row[0] if row else None,"mode":"owner opt-in; zero-budget key required"}]
+             "cooldown_until":row[0] if row else None,"mode":"owner opt-in; zero-budget key required"},
+            {"id":"kilo","model":KILO_MODEL,"enabled":kilo_enabled(),
+             "remaining_rolling_hour":kilo_left,"cooldown_until":kilo_row[0] if kilo_row else None,
+             "mode":"owner opt-in; anonymous free only"}]
 
 def external_enabled():
     return os.environ.get("AGENT_OS_OPENROUTER_ENABLE")=="1" and bool(os.environ.get("OPENROUTER_API_KEY"))
@@ -125,8 +150,25 @@ def run_job(job):
             return "ollama",output[:50000]
         except (httpx.HTTPError,ValueError,KeyError,TypeError):
             pass
-        if not (job["source"]=="owner" and job["external"] and external_enabled() and reserve_external()):
-            raise RuntimeError("Local model unavailable; external free pool not eligible or exhausted")
+        if not (job["source"]=="owner" and job["external"]):
+            raise RuntimeError("Local model unavailable; external inference not permitted")
+        if kilo_enabled() and reserve_kilo():
+            try:
+                # Intentionally anonymous: never send Kilo credentials or select paid models.
+                r=client.post("https://ai-gateway.kilo.ai/api/v1/chat/completions",
+                    json={"model":KILO_MODEL,"messages":messages,"max_tokens":2048})
+                if r.status_code in (402,429):
+                    with db() as c:
+                        c.execute("INSERT INTO cooldowns VALUES('kilo',?) ON CONFLICT(pool) DO UPDATE SET until=MAX(until,excluded.until)",(time.time()+300,))
+                r.raise_for_status()
+                output=r.json()["choices"][0]["message"]["content"]
+                if not isinstance(output,str) or not output.strip():
+                    raise ValueError("empty output")
+                return "kilo",output[:50000]
+            except (httpx.HTTPError,ValueError,KeyError,IndexError,TypeError):
+                pass
+        if not (external_enabled() and reserve_external()):
+            raise RuntimeError("No eligible free provider available")
         try:
             r=client.post("https://openrouter.ai/api/v1/chat/completions",
                 headers={"Authorization":"Bearer "+os.environ["OPENROUTER_API_KEY"]},
