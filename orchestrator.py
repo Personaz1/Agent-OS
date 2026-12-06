@@ -7,6 +7,7 @@ from contextlib import contextmanager
 import httpx
 import runtime_manager
 import demo_mode
+import supervisor
 
 STATE = Path(os.environ.get("AGENT_OS_STATE", "~/.agent-os")).expanduser()
 STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -48,9 +49,9 @@ def init():
 def enqueue(project, prompt, source="owner", external=False, engine="analysis"):
     if demo_mode.enabled() and (external or engine != "analysis"):
         raise ValueError("Demo mode permits only offline fixture analysis")
-    if engine not in ("analysis", *runtime_manager.ENGINES):
+    if engine not in ("analysis", "supervisor", *runtime_manager.ENGINES):
         raise ValueError("Unsupported engine")
-    if engine != "analysis" and (source != "owner" or external):
+    if engine in runtime_manager.ENGINES and (source != "owner" or external):
         raise ValueError("Coding runners require owner-only offline tasks")
     if source != "owner" and external:
         raise ValueError("Client-derived jobs are local-only")
@@ -72,7 +73,7 @@ def claim():
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
         # No automatic replay of interrupted jobs.
-        c.execute("UPDATE jobs SET state='failed',finished=?,error='Worker interrupted; resubmit explicitly' WHERE state='running' AND started<?",(time.time(),time.time()-900))
+        c.execute("UPDATE jobs SET state='failed',finished=?,error='Worker interrupted; resubmit explicitly' WHERE state='running' AND started<?",(time.time(),time.time()-1200))
         row=c.execute("SELECT * FROM jobs WHERE state='queued' ORDER BY id LIMIT 1").fetchone()
         if row:
             c.execute("UPDATE jobs SET state='running',started=? WHERE id=?",(time.time(),row["id"]))
@@ -215,6 +216,8 @@ def work_once():
             raise RuntimeError("Demo mode blocks external and coding jobs")
         if job["engine"]=="analysis":
             provider,output=run_job(job)
+        elif job["engine"]=="supervisor":
+            provider,output=supervisor.run(job,route_messages)
         else:
             provider=job["engine"]
             output=runtime_manager.run(provider,job["project"],job["prompt"])
