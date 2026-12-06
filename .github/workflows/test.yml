@@ -11,5 +11,6 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install -r requirements.txt
-      - run: python -m compileall -q agent_os.py control_mcp.py orchestrator.py
+      - run: python -m compileall -q agent_os.py control_mcp.py orchestrator.py runtime_manager.py
+      - run: bash -n runtime/runner.sh
       - run: python -m unittest discover -s tests -v
