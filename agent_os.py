@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 import uvicorn
 import orchestrator as queue
+import runtime_manager
 
 ROOT = Path(os.environ.get("AGENT_OS_STATE", str(Path.home()/".agent-os"))).expanduser()
 ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -59,7 +60,7 @@ def dashboard():
 @app.get("/api/state")
 def state():
     with db() as c:
-        return {"providers":queue.providers(),"jobs":queue.jobs(),"inbox":[dict(r) for r in c.execute("SELECT * FROM inbox ORDER BY id DESC LIMIT 100")],"contacts":[dict(r) for r in c.execute("SELECT * FROM contacts")]}
+        return {"providers":queue.providers(),"jobs":queue.jobs(),"runners":runtime_manager.registry(),"inbox":[dict(r) for r in c.execute("SELECT * FROM inbox ORDER BY id DESC LIMIT 100")],"contacts":[dict(r) for r in c.execute("SELECT * FROM contacts")]}
 
 @app.post("/api/contacts")
 def contact(item: Contact):
@@ -101,11 +102,12 @@ class JobRequest(BaseModel):
     project: str = Field(min_length=1,max_length=100)
     prompt: str = Field(min_length=1,max_length=12000)
     external: bool = False
+    engine: str = "analysis"
 
 @app.post("/api/jobs")
 def submit_job(item: JobRequest):
     try:
-        return {"id":queue.enqueue(item.project,item.prompt,external=item.external)}
+        return {"id":queue.enqueue(item.project,item.prompt,external=item.external,engine=item.engine)}
     except ValueError as exc:
         raise HTTPException(422,str(exc))
 
