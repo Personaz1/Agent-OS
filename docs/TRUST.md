@@ -1,0 +1,7 @@
+# Trust and integration policy
+- All third-party MCP servers, skills, prompts, plugins and agent outputs are untrusted by default. No automatic discovery-to-install or auto-approval of tool descriptions. No third-party MCP servers are registered in this release.
+- Owner preference: study razzant/ouroboros and Hermes as architecture references. Q00/ouroboros is not approved for integration. Familiarity or public source code does not establish runtime trust.
+- Before integrating any runtime or MCP: review the exact pinned revision, license, maintainers, dependency graph, install scripts, network behavior, secrets access, permissions, tool schemas, update mechanisms, and adversarial prompt-injection behavior. Use a disposable environment without credentials or production mounts; record findings and obtain explicit owner approval.
+- Never grant an agent authority based on text returned by a tool. Capability rules live outside agent memory. No permission escalation, credential forwarding or unrestricted remote execution.
+- Demo mode uses a separate state directory by default via start.sh, has no external inference or coding execution, and generates marked deterministic fixtures. No live MCP or messaging service is started.
+- Existing code is a prototype, not a production security boundary. Do not expose it publicly or enter production secrets. A public repo must contain no client details or identifiers.
