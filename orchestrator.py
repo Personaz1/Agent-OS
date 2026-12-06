@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 from contextlib import contextmanager
 import httpx
+import runtime_manager
 
 STATE = Path(os.environ.get("AGENT_OS_STATE", "~/.agent-os")).expanduser()
 STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -39,16 +40,23 @@ def init():
         CREATE INDEX IF NOT EXISTS attempts_pool_at ON attempts(pool, at);
         CREATE TABLE IF NOT EXISTS cooldowns(pool TEXT PRIMARY KEY, until REAL NOT NULL);
         """)
+        c.execute("BEGIN IMMEDIATE")
+        if "engine" not in {r[1] for r in c.execute("PRAGMA table_info(jobs)")}:
+            c.execute("ALTER TABLE jobs ADD COLUMN engine TEXT NOT NULL DEFAULT 'analysis'")
 
-def enqueue(project, prompt, source="owner", external=False):
+def enqueue(project, prompt, source="owner", external=False, engine="analysis"):
+    if engine not in ("analysis", *runtime_manager.ENGINES):
+        raise ValueError("Unsupported engine")
+    if engine != "analysis" and (source != "owner" or external):
+        raise ValueError("Coding runners require owner-only offline tasks")
     if source != "owner" and external:
         raise ValueError("Client-derived jobs are local-only")
     if not project.strip() or not prompt.strip() or len(project)>100 or len(prompt)>12000:
         raise ValueError("Invalid project or prompt")
     init()
     with db() as c:
-        cur=c.execute("INSERT INTO jobs(project,prompt,source,external,created) VALUES(?,?,?,?,?)",
-                      (project,prompt,source,int(external),time.time()))
+        cur=c.execute("INSERT INTO jobs(project,prompt,source,external,created,engine) VALUES(?,?,?,?,?,?)",
+                      (project,prompt,source,int(external),time.time(),engine))
         return cur.lastrowid
 
 def jobs():
@@ -189,7 +197,11 @@ def work_once():
     if not job:
         return False
     try:
-        provider,output=run_job(job)
+        if job["engine"]=="analysis":
+            provider,output=run_job(job)
+        else:
+            provider=job["engine"]
+            output=runtime_manager.run(provider,job["project"],job["prompt"])
         finish(job["id"],provider,output)
     except Exception as exc:
         # Never persist raw transport exception (may contain sensitive input).
