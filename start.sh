@@ -2,6 +2,15 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 umask 077
+if [ "${1:-}" = "--demo" ]; then
+  export AGENT_OS_DEMO=1
+  export AGENT_OS_STATE="${AGENT_OS_DEMO_STATE:-$HOME/.agent-os-demo}"
+  export AGENT_OS_EVOLUTION_ENABLE=0
+  export AGENT_OS_KILO_ENABLE=0
+  export AGENT_OS_OPENROUTER_ENABLE=0
+elif [ "$#" -gt 0 ]; then
+  echo 'Usage: bash start.sh [--demo]'; exit 2
+fi
 if ! command -v python3 >/dev/null; then echo "Python 3.11+ required"; exit 1; fi
 python3 -c 'import sys; assert sys.version_info >= (3,11), "Python 3.11+ required"'
 if [ ! -x .venv/bin/python ]; then python3 -m venv .venv; fi
