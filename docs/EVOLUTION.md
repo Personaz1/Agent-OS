@@ -10,7 +10,7 @@
   - Persistent identity and versioned self-development; a constitution and continuity across restarts. Treat these as design inspiration, not evidence of consciousness or general intelligence.
 - Q00 Ouroboros: https://github.com/Q00/ouroboros
   - Separate project, specification-first orchestration, evaluation stages, budgeted iteration, MCP and many runtimes. Upstream explicitly distinguishes itself from Razzant's agent that modifies its own architecture.
-  - Candidate integration: evaluate its existing adapters in a disposable environment before duplicating them. No upstream code or dependencies installed yet.
+  - Not approved for integration by owner. Research reference only; no code or dependencies installed. See TRUST.md.
 
 ## Agent OS design decision
 
@@ -24,6 +24,8 @@ Three evolution layers:
 Current implementation: Evolution Lab schedules a local-only analysis proposal based on aggregate owner job status counts. Manual button, optional daily automatic schedule, one pending proposal maximum, no client content. This is a preliminary reflection loop, not yet skill learning or automatic code improvement. It does not read the source repository, generate/apply a patch automatically, or run independent evaluation. Those are subsequent milestones.
 
 ## Launch preview
+
+For an offline fixture smoke test, run `bash start.sh --demo` instead. It uses separate state, does not call any model, and blocks coding jobs. See TRUST.md.
 
     git clone -b agent-os/orchestration https://github.com/Personaz1/Agent-OS.git
     cd Agent-OS
