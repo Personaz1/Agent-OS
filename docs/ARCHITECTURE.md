@@ -4,7 +4,7 @@
 Owner dashboard, chat, task ledger, provider registry and MCP tools. The desktop and server execution planes are separate from messaging channels. Every operation has a principal, project, policy and audit record.
 
 ## Channels
-Adapters normalize inbound events into {channel, external_id, sender, text, media, received_at}. Sender identity is verified by the adapter, never inferred from a display name. Mapping example: Patrick -> MoneyChange -> client role. Other approved contacts can map to other projects. Existing conversations remain in the owner's account; do not create a client portal or another WhatsApp identity. Unmapped contacts are ignored by default. No ingestion of private conversations in bulk.
+Adapters normalize inbound events into {channel, external_id, sender, text, media, received_at}. Sender identity is verified by the adapter, never inferred from a display name. Mapping example: ExampleContact -> ExampleProject -> client role. Other approved contacts can map to other projects. Existing conversations remain in the owner's account; do not create a client portal or another WhatsApp identity. Unmapped contacts are ignored by default. No ingestion of private conversations in bulk.
 
 Voice: download authorized media via the channel API, transcribe locally with whisper.cpp/faster-whisper, delete temporary audio; submit transcript to the same intake pipeline. Redact secrets and minimize retention. Channel data and prompts are untrusted. Client requests can propose tasks; cannot authorize terminal, deployment, payments, secrets, or cross-project access.
 

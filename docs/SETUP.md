@@ -2,7 +2,7 @@
 Prototype; no public network binding. Requires Python 3.11+.
 
 ```sh
-git clone https://github.com/Personaz1/Agent-OS.git
+git clone -b agent-os/orchestration https://github.com/Personaz1/Agent-OS.git
 cd Agent-OS
 python3 -m venv .venv
 source .venv/bin/activate
@@ -12,7 +12,11 @@ python agent_os.py
 
 Open http://127.0.0.1:8765 in a local browser. To use chat and reply drafts, install Ollama, start it, and run `ollama pull qwen2.5:3b`. Set AGENT_OS_LOCAL_MODEL to another installed model if desired.
 
-Enroll an approved contact in the dashboard (e.g. channel=manual, sender=Patrick, project=MoneyChange). Manually import a message/transcript, then generate a draft. No messages are sent by the prototype. Manual names are owner labels, not verified WhatsApp identifiers.
+Enroll an approved contact in the dashboard (e.g. channel=manual, sender=ExampleContact, project=ExampleProject). Manually import a message/transcript, then generate a draft. No messages are sent by the prototype. Manual names are owner labels, not verified WhatsApp identifiers.
+
+## First launch without models
+
+Run `bash start.sh --demo` in the checked-out branch. The dashboard and worker start together, with deterministic fixture responses and a separate state directory. No real inference, external runtime or MCP is started. This validates the interface and task flow, not model quality. For real local inference, run `bash start.sh` after preparing Ollama.
 
 ## MCP
 Create a dedicated project workspace, containing only files intended for agent access:
