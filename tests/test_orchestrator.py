@@ -37,6 +37,12 @@ class QueueTests(unittest.TestCase):
         o.cooldown(60)
         self.assertFalse(o.reserve_external())
 
+    def test_independent_kilo_quota(self):
+        with patch.object(o,"KILO_HOURLY_LIMIT",1):
+            self.assertTrue(o.reserve_kilo())
+            self.assertFalse(o.reserve_kilo())
+            self.assertTrue(o.reserve_external())
+
     def test_worker_failure(self):
         job=o.enqueue("Demo","plan")
         with patch.object(o,"run_job",side_effect=RuntimeError("free pool unavailable")):
