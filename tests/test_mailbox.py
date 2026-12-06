@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-import mailbox as m
+import agent_mailbox as m
 import orchestrator as q
 
 class MailboxTests(unittest.TestCase):
