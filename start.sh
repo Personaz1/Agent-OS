@@ -8,11 +8,15 @@ if [ "${1:-}" = "--demo" ]; then
   export AGENT_OS_EVOLUTION_ENABLE=0
   export AGENT_OS_KILO_ENABLE=0
   export AGENT_OS_OPENROUTER_ENABLE=0
+elif [ "${1:-}" = "--bridge-test" ]; then
+  export AGENT_OS_DEMO=0
+  export AGENT_OS_KILO_ENABLE=1
+  export AGENT_OS_MAILBOX_TEST=1
 elif [ "${1:-}" = "--free" ]; then
   export AGENT_OS_DEMO=0
   export AGENT_OS_KILO_ENABLE=1
 elif [ "$#" -gt 0 ]; then
-  echo 'Usage: bash start.sh [--demo|--free]'; exit 2
+  echo 'Usage: bash start.sh [--demo|--free|--bridge-test]'; exit 2
 else
   export AGENT_OS_DEMO=0
 fi
