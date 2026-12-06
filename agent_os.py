@@ -10,6 +10,9 @@ import orchestrator as queue
 import runtime_manager
 import evolution
 import demo_mode
+import identity
+import asyncio
+from starlette.concurrency import run_in_threadpool
 
 ROOT = Path(os.environ.get("AGENT_OS_STATE", str(Path.home()/".agent-os"))).expanduser()
 ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -54,6 +57,12 @@ class Intake(BaseModel):
 
 class Chat(BaseModel):
     text: str = Field(min_length=1,max_length=12000)
+    cloud: bool = False
+
+class Profile(BaseModel):
+    text: str = Field(max_length=8000)
+
+CHAT_LOCK=asyncio.Lock()
 
 @app.get("/",response_class=HTMLResponse)
 def dashboard():
@@ -92,7 +101,31 @@ async def infer(system,user):
 
 @app.post("/api/chat")
 async def chat(item: Chat):
-    return {"reply":await infer("You are the owner assistant. Provide analysis and plans. You cannot execute actions or send messages.",item.text)}
+    if item.cloud and (demo_mode.enabled() or not (queue.kilo_enabled() or queue.external_enabled())):
+        raise HTTPException(422,"Free cloud chat is not enabled")
+    async with CHAT_LOCK:
+        local,cloud=identity.messages(item.text)
+        try:
+            provider,reply=await run_in_threadpool(queue.route_messages,local,cloud if item.cloud else None,item.cloud)
+        except RuntimeError as exc:
+            raise HTTPException(503,str(exc))
+        identity.remember(item.text,reply,provider)
+    return {"reply":reply,"provider":provider}
+
+@app.get("/api/identity")
+def get_identity():
+    return {"soul":identity.public_soul(),"profile":identity.profile(),"history":identity.history()}
+
+@app.post("/api/identity/profile")
+def set_profile(item: Profile):
+    identity.save_profile(item.text)
+    return {"ok":True}
+
+@app.post("/api/identity/clear")
+async def clear_history():
+    async with CHAT_LOCK:
+        identity.clear()
+    return {"ok":True}
 
 @app.post("/api/inbox/{item_id}/draft")
 async def draft(item_id: int):
