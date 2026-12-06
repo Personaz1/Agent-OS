@@ -163,6 +163,12 @@ def cancel_job(job_id: int):
         raise HTTPException(409,"Only queued jobs may be cancelled")
     return {"ok":True}
 
+@app.post("/api/jobs/{job_id}/retry")
+def retry_job(job_id: int):
+    if not queue.retry(job_id):
+        raise HTTPException(409,"Only failed text tasks may be retried")
+    return {"ok":True}
+
 @app.post("/api/evolution/propose")
 def propose_improvement():
     job=evolution.schedule(manual=True)
