@@ -43,6 +43,7 @@ class QueueTests(unittest.TestCase):
             self.assertFalse(o.reserve_kilo())
             self.assertTrue(o.reserve_external())
 
+    @patch.dict("os.environ", {"AGENT_OS_DEMO": "0"})
     def test_coding_policy(self):
         for source, external in [("inbox:1",False),("owner",True)]:
             with self.assertRaises(ValueError):
@@ -53,6 +54,11 @@ class QueueTests(unittest.TestCase):
             runner.assert_called_once_with("opencode","Demo","edit")
         self.assertEqual(o.jobs()[0]["id"],job)
         self.assertEqual(o.jobs()[0]["state"],"review")
+
+    @patch.dict("os.environ", {"AGENT_OS_DEMO": "1"})
+    def test_demo_blocks_coding(self):
+        with self.assertRaises(ValueError):
+            o.enqueue("Demo","edit",engine="opencode")
 
     def test_worker_failure(self):
         job=o.enqueue("Demo","plan")
