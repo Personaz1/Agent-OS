@@ -6,6 +6,7 @@ import subprocess
 import time
 import selectors
 import uuid
+import tempfile
 from pathlib import Path
 
 STATE=Path(os.environ.get("AGENT_OS_STATE","~/.agent-os")).expanduser().resolve()
@@ -51,8 +52,8 @@ def build_command(engine,project,name):
             "--network","none","--read-only","--cap-drop","ALL",
             "--security-opt","no-new-privileges","--pids-limit","256",
             "--memory","6g","--cpus","4","--user","1000:1000",
-            "--tmpfs","/tmp:rw,nosuid,nodev,size=512m",
-            "--tmpfs","/work:rw,nosuid,nodev,size=1024m",
+            "--tmpfs","/tmp:rw,nosuid,nodev,size=512m,mode=1777",
+            "--tmpfs","/work:rw,nosuid,nodev,size=1024m,mode=1777",
             "--mount",f"type=bind,source={source},target=/input,readonly",
             "--mount",f"type=bind,source={models},target=/models,readonly",
             "--env",f"AGENT_OS_RUNNER_MODEL={model}",
@@ -65,11 +66,12 @@ def run(engine,project,prompt):
     cmd=build_command(engine,project,name)
     proc=None
     output=bytearray()
+    input_file=tempfile.TemporaryFile()
     try:
         # stdin avoids passing owner task in process arguments.
-        proc=subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-        proc.stdin.write(prompt.encode("utf-8"))
-        proc.stdin.close()
+        input_file.write(prompt.encode("utf-8"))
+        input_file.seek(0)
+        proc=subprocess.Popen(cmd,stdin=input_file,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         deadline=time.monotonic()+TIMEOUT
         with selectors.DefaultSelector() as sel:
             sel.register(proc.stdout,selectors.EVENT_READ)
@@ -91,6 +93,7 @@ def run(engine,project,prompt):
     except (OSError,subprocess.TimeoutExpired):
         raise RuntimeError("Docker runner unavailable or timed out") from None
     finally:
+        input_file.close()
         if proc is not None:
             if proc.poll() is None:
                 proc.kill()
