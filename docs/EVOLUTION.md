@@ -1,0 +1,37 @@
+# Evolution architecture — 2026-12-06
+
+## References and findings
+
+- Hermes: https://github.com/NousResearch/hermes-agent
+  - https://hermes-agent.nousresearch.com/docs/user-guide/features/memory
+  - https://hermes-agent.nousresearch.com/docs/user-guide/features/skills
+  - Small persistent memory separate from on-demand procedural skills. Post-turn review extracts reusable lessons; optional staged approval, targeted patches, bounded context, session recall. Skill curator consolidates and retires redundant procedures.
+- Razzant Ouroboros: https://github.com/razzant/ouroboros
+  - Persistent identity and versioned self-development; a constitution and continuity across restarts. Treat these as design inspiration, not evidence of consciousness or general intelligence.
+- Q00 Ouroboros: https://github.com/Q00/ouroboros
+  - Separate project, specification-first orchestration, evaluation stages, budgeted iteration, MCP and many runtimes. Upstream explicitly distinguishes itself from Razzant's agent that modifies its own architecture.
+  - Candidate integration: evaluate its existing adapters in a disposable environment before duplicating them. No upstream code or dependencies installed yet.
+
+## Agent OS design decision
+
+Reuse existing runtime systems where practical. Agent OS owns project identity, user-approved capabilities, routing policy, quota ledger, cross-agent task state and review interface. Agent memory is data, never authority. Keep client projects separate; never infer permission from stored text or model output.
+
+Three evolution layers:
+1. Episodic learning: owner-approved outcomes and corrections, linked to a task, with project scope and evidence. Retrieve selectively, not a growing global prompt.
+2. Procedural learning: versioned skills with explicit acceptance checks, review, rollback and health metrics. Do not execute code from a skill automatically.
+3. Software improvement: immutable requirements, proposed patch in an isolated branch/snapshot, independent tests and review. Owner approves deployment; the active control plane and its policy cannot be replaced by an agent. Separate evaluator from proposer, retain baseline metrics, cap iterations and budget. No autonomous permission expansion.
+
+Current implementation: Evolution Lab schedules a local-only analysis proposal based on aggregate owner job status counts. Manual button, optional daily automatic schedule, one pending proposal maximum, no client content. This is a preliminary reflection loop, not yet skill learning or automatic code improvement. It does not read the source repository, generate/apply a patch automatically, or run independent evaluation. Those are subsequent milestones.
+
+## Launch preview
+
+    git clone -b agent-os/orchestration https://github.com/Personaz1/Agent-OS.git
+    cd Agent-OS
+    bash start.sh
+
+Python 3.11+ required. The script installs dependencies into .venv, runs offline tests, starts the dashboard and worker, and stops both on Ctrl+C. Open http://127.0.0.1:8765 locally. Start your existing Ollama service and use an installed model (set AGENT_OS_LOCAL_MODEL), or download qwen2.5:3b explicitly. No model download or cloud inference by default.
+
+Optional: AGENT_OS_EVOLUTION_ENABLE=1 bash start.sh
+The worker may propose one improvement per 24 hours after owner job activity. No automatic application. The manual button works without this flag. See RUNTIMES.md for experimental coding runner setup.
+
+Validation outstanding: real macOS startup, Ollama inference, external free providers, Docker build and both CLI integrations; direct ChatGPT MCP connection is not established.
