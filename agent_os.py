@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 import uvicorn
 import orchestrator as queue
 import runtime_manager
+import evolution
 
 ROOT = Path(os.environ.get("AGENT_OS_STATE", str(Path.home()/".agent-os"))).expanduser()
 ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -60,7 +61,7 @@ def dashboard():
 @app.get("/api/state")
 def state():
     with db() as c:
-        return {"providers":queue.providers(),"jobs":queue.jobs(),"runners":runtime_manager.registry(),"inbox":[dict(r) for r in c.execute("SELECT * FROM inbox ORDER BY id DESC LIMIT 100")],"contacts":[dict(r) for r in c.execute("SELECT * FROM contacts")]}
+        return {"providers":queue.providers(),"jobs":queue.jobs(),"runners":runtime_manager.registry(),"evolution":evolution.status(),"inbox":[dict(r) for r in c.execute("SELECT * FROM inbox ORDER BY id DESC LIMIT 100")],"contacts":[dict(r) for r in c.execute("SELECT * FROM contacts")]}
 
 @app.post("/api/contacts")
 def contact(item: Contact):
@@ -124,6 +125,13 @@ def cancel_job(job_id: int):
     if not queue.cancel(job_id):
         raise HTTPException(409,"Only queued jobs may be cancelled")
     return {"ok":True}
+
+@app.post("/api/evolution/propose")
+def propose_improvement():
+    job=evolution.schedule(manual=True)
+    if job is None:
+        raise HTTPException(409,"Proposal already pending or daily limit reached")
+    return {"id":job}
 
 if __name__=="__main__":
     uvicorn.run(app,host="127.0.0.1",port=8765)
