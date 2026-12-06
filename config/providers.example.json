@@ -1,0 +1,82 @@
+{
+  "policy": {
+    "paid_fallback": false,
+    "external_enabled": false,
+    "verify_terms_before_enable": true
+  },
+  "providers": [
+    {
+      "id": "ollama",
+      "type": "local",
+      "enabled": true
+    },
+    {
+      "id": "opencode-zen",
+      "type": "external",
+      "enabled": false,
+      "docs": "https://opencode.ai/docs/zen/"
+    },
+    {
+      "id": "kilo",
+      "type": "external",
+      "enabled": false,
+      "docs": "https://kilo.ai/docs/gateway/"
+    },
+    {
+      "id": "openrouter",
+      "type": "external",
+      "enabled": false,
+      "docs": "https://openrouter.ai/docs"
+    },
+    {
+      "id": "groq",
+      "type": "external",
+      "enabled": false,
+      "docs": "https://console.groq.com/docs"
+    },
+    {
+      "id": "gemini",
+      "type": "external",
+      "enabled": false,
+      "docs": "https://ai.google.dev/gemini-api/docs/rate-limits"
+    },
+    {
+      "id": "cloudflare",
+      "type": "external",
+      "enabled": false,
+      "docs": "https://developers.cloudflare.com/workers-ai/"
+    }
+  ],
+  "runners": [
+    {
+      "id": "opencode",
+      "enabled": false,
+      "status": "planned"
+    },
+    {
+      "id": "kilo",
+      "enabled": false,
+      "status": "planned"
+    },
+    {
+      "id": "cline",
+      "enabled": false,
+      "status": "planned"
+    },
+    {
+      "id": "goose",
+      "enabled": false,
+      "status": "planned"
+    },
+    {
+      "id": "hermes",
+      "enabled": false,
+      "status": "planned"
+    },
+    {
+      "id": "openclaw",
+      "enabled": false,
+      "status": "planned"
+    }
+  ]
+}
