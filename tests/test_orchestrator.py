@@ -43,6 +43,17 @@ class QueueTests(unittest.TestCase):
             self.assertFalse(o.reserve_kilo())
             self.assertTrue(o.reserve_external())
 
+    def test_coding_policy(self):
+        for source, external in [("inbox:1",False),("owner",True)]:
+            with self.assertRaises(ValueError):
+                o.enqueue("Demo","edit",source,external,engine="opencode")
+        job=o.enqueue("Demo","edit",engine="opencode")
+        with patch.object(o.runtime_manager,"run",return_value="review diff") as runner:
+            self.assertTrue(o.work_once())
+            runner.assert_called_once_with("opencode","Demo","edit")
+        self.assertEqual(o.jobs()[0]["id"],job)
+        self.assertEqual(o.jobs()[0]["state"],"review")
+
     def test_worker_failure(self):
         job=o.enqueue("Demo","plan")
         with patch.object(o,"run_job",side_effect=RuntimeError("free pool unavailable")):
