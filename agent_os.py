@@ -9,6 +9,7 @@ import uvicorn
 import orchestrator as queue
 import runtime_manager
 import evolution
+import demo_mode
 
 ROOT = Path(os.environ.get("AGENT_OS_STATE", str(Path.home()/".agent-os"))).expanduser()
 ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -61,7 +62,7 @@ def dashboard():
 @app.get("/api/state")
 def state():
     with db() as c:
-        return {"providers":queue.providers(),"jobs":queue.jobs(),"runners":runtime_manager.registry(),"evolution":evolution.status(),"inbox":[dict(r) for r in c.execute("SELECT * FROM inbox ORDER BY id DESC LIMIT 100")],"contacts":[dict(r) for r in c.execute("SELECT * FROM contacts")]}
+        return {"demo":demo_mode.enabled(),"providers":queue.providers(),"jobs":queue.jobs(),"runners":runtime_manager.registry(),"evolution":evolution.status(),"inbox":[dict(r) for r in c.execute("SELECT * FROM inbox ORDER BY id DESC LIMIT 100")],"contacts":[dict(r) for r in c.execute("SELECT * FROM contacts")]}
 
 @app.post("/api/contacts")
 def contact(item: Contact):
@@ -79,6 +80,8 @@ def intake(item: Intake):
     return {"id":cur.lastrowid,"status":"review"}
 
 async def infer(system,user):
+    if demo_mode.enabled():
+        return demo_mode.respond(system,user)
     try:
         async with httpx.AsyncClient(timeout=90,trust_env=False) as client:
             response=await client.post("http://127.0.0.1:11434/api/chat",json={"model":MODEL,"stream":False,"messages":[{"role":"system","content":system},{"role":"user","content":user}]})
