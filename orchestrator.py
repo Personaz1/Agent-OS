@@ -4,6 +4,7 @@ import sqlite3
 import time
 from pathlib import Path
 from contextlib import contextmanager
+from contextvars import ContextVar
 import httpx
 import runtime_manager
 import demo_mode
@@ -18,6 +19,8 @@ FREE_MODEL = "openrouter/free"
 DAILY_LIMIT, MINUTE_LIMIT = 50, 20
 KILO_HOURLY_LIMIT = 200
 KILO_MODEL = "kilo-auto/free"
+KILO_URL = "https://ai-gateway.kilo.ai/api/v1/chat/completions"
+CURRENT_JOB = ContextVar("current_job", default=None)
 
 @contextmanager
 def db():
@@ -45,6 +48,10 @@ def init():
         c.execute("BEGIN IMMEDIATE")
         if "engine" not in {r[1] for r in c.execute("PRAGMA table_info(jobs)")}:
             c.execute("ALTER TABLE jobs ADD COLUMN engine TEXT NOT NULL DEFAULT 'analysis'")
+        if "progress" not in {r[1] for r in c.execute("PRAGMA table_info(jobs)")}:
+            c.execute("ALTER TABLE jobs ADD COLUMN progress TEXT")
+        if "updated" not in {r[1] for r in c.execute("PRAGMA table_info(jobs)")}:
+            c.execute("ALTER TABLE jobs ADD COLUMN updated REAL")
 
 def enqueue(project, prompt, source="owner", external=False, engine="analysis"):
     if demo_mode.enabled() and (external or engine != "analysis"):
@@ -83,6 +90,23 @@ def finish(job_id, provider=None, output=None, error=None):
     with db() as c:
         c.execute("UPDATE jobs SET state=?,finished=?,provider=?,output=?,error=? WHERE id=? AND state='running'",
                   ("failed" if error else "review",time.time(),provider,output,error,job_id))
+
+def progress(message):
+    job_id=CURRENT_JOB.get()
+    if job_id is not None:
+        with db() as c:
+            c.execute("UPDATE jobs SET progress=?,updated=? WHERE id=? AND state='running'",(message,time.time(),job_id))
+    print("Agent OS: "+message,flush=True)
+
+def recover_interrupted():
+    init()
+    with db() as c:
+        c.execute("UPDATE jobs SET state='failed',finished=?,error='Previous worker stopped. Retry text analysis explicitly.',progress='Worker stopped',updated=? WHERE state='running'",(time.time(),time.time()))
+
+def retry(job_id):
+    init()
+    with db() as c:
+        return c.execute("UPDATE jobs SET state='queued',started=NULL,finished=NULL,provider=NULL,output=NULL,error=NULL,progress=NULL,updated=? WHERE id=? AND state='failed' AND engine IN ('analysis','supervisor')",(time.time(),job_id)).rowcount==1
 
 def cancel(job_id):
     init()
@@ -160,25 +184,31 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False):
     if demo_mode.enabled():
         return "demo",demo_mode.respond(messages[0]["content"],messages[-1]["content"])
     # Local first unless the owner explicitly selects the cloud route. Only owner-submitted, explicitly opt-in text may leave host.
-    with httpx.Client(timeout=60,trust_env=False,follow_redirects=False) as client:
+    errors=[]
+    with httpx.Client(timeout=httpx.Timeout(45.0,connect=6.0),trust_env=False,follow_redirects=False) as client:
         try:
             if prefer_cloud:
                 raise ValueError("Cloud selected")
+            progress("Ollama: waiting for local model")
             r=client.post("http://127.0.0.1:11434/api/chat",json={"model":LOCAL_MODEL,"stream":False,"messages":messages,"options":{"num_predict":2048}})
             r.raise_for_status()
             output=r.json()["message"]["content"]
             if not isinstance(output,str) or not output.strip():
                 raise ValueError("empty output")
+            progress("Ollama: response received")
             return "ollama",output[:50000]
-        except (httpx.HTTPError,ValueError,KeyError,TypeError):
-            pass
+        except (httpx.HTTPError,ValueError,KeyError,TypeError) as exc:
+            if not prefer_cloud:
+                errors.append("Ollama: "+failure_label(exc))
+                progress(errors[-1])
         if cloud_messages is None:
-            raise RuntimeError("Local model unavailable; external inference not permitted")
+            raise RuntimeError("; ".join(errors) + "; external inference not permitted")
         messages=cloud_messages
         if kilo_enabled() and reserve_kilo():
             try:
                 # Intentionally anonymous: never send Kilo credentials or select paid models.
-                r=client.post("https://ai-gateway.kilo.ai/api/v1/chat/completions",
+                progress("Kilo: request sent; waiting for response")
+                r=client.post(KILO_URL,
                     json={"model":KILO_MODEL,"messages":messages,"max_tokens":2048})
                 if r.status_code in (402,429):
                     with db() as c:
@@ -187,12 +217,17 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False):
                 output=r.json()["choices"][0]["message"]["content"]
                 if not isinstance(output,str) or not output.strip():
                     raise ValueError("empty output")
+                progress("Kilo: response received")
                 return "kilo",output[:50000]
-            except (httpx.HTTPError,ValueError,KeyError,IndexError,TypeError):
-                pass
+            except (httpx.HTTPError,ValueError,KeyError,IndexError,TypeError) as exc:
+                errors.append("Kilo: "+failure_label(exc))
+                progress(errors[-1])
+        elif kilo_enabled():
+            errors.append("Kilo: quota or cooldown")
         if not (external_enabled() and reserve_external()):
-            raise RuntimeError("No eligible free provider available")
+            raise RuntimeError("; ".join(errors+["No other eligible free provider available"]))
         try:
+            progress("OpenRouter: request sent; waiting for response")
             r=client.post("https://openrouter.ai/api/v1/chat/completions",
                 headers={"Authorization":"Bearer "+os.environ["OPENROUTER_API_KEY"]},
                 json={"model":FREE_MODEL,"messages":messages,"max_tokens":2048,
@@ -203,28 +238,45 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False):
             output=r.json()["choices"][0]["message"]["content"]
             if not isinstance(output,str) or not output.strip():
                 raise ValueError("empty output")
+            progress("OpenRouter: response received")
             return "openrouter",output[:50000]
-        except (httpx.HTTPError,ValueError,KeyError,IndexError,TypeError):
-            raise RuntimeError("Free provider unavailable; no paid fallback") from None
+        except (httpx.HTTPError,ValueError,KeyError,IndexError,TypeError) as exc:
+            errors.append("OpenRouter: "+failure_label(exc))
+            progress(errors[-1])
+            raise RuntimeError("; ".join(errors+["No paid fallback"])) from None
+
+def failure_label(exc):
+    if isinstance(exc,httpx.HTTPStatusError):
+        return "HTTP "+str(exc.response.status_code)
+    if isinstance(exc,httpx.TimeoutException):
+        return "timeout"
+    if isinstance(exc,httpx.RequestError):
+        return "network connection error"
+    return "empty or invalid response"
 
 def work_once():
     job=claim()
     if not job:
         return False
+    token=CURRENT_JOB.set(job["id"])
     try:
+        progress("Worker: task claimed")
         if demo_mode.enabled() and (job["engine"]!="analysis" or job["external"]):
             raise RuntimeError("Demo mode blocks external and coding jobs")
         if job["engine"]=="analysis":
             provider,output=run_job(job)
         elif job["engine"]=="supervisor":
-            provider,output=supervisor.run(job,route_messages)
+            provider,output=supervisor.run(job,route_messages,progress)
         else:
             provider=job["engine"]
             output=runtime_manager.run(provider,job["project"],job["prompt"])
+        progress("Worker: result ready for review")
         finish(job["id"],provider,output)
     except Exception as exc:
         # Never persist raw transport exception (may contain sensitive input).
         finish(job["id"],error=str(exc) if type(exc) is RuntimeError else "Worker error")
+    finally:
+        CURRENT_JOB.reset(token)
     return True
 
 if __name__=="__main__":
@@ -232,6 +284,13 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--once",action="store_true")
     args=parser.parse_args()
+    import fcntl
+    lock=(STATE/"worker.lock").open("a")
+    try:
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    except BlockingIOError:
+        raise SystemExit("Another Agent OS worker is already running")
+    recover_interrupted()
     if args.once:
         work_once()
     else:
