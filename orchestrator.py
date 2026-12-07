@@ -371,6 +371,8 @@ def work_once():
             if lessons:
                 job={**job,"prompt":job["prompt"]+lessons}
                 progress("Worker: loaded project-local reviewed lessons")
+        if job["engine"]=="hermes" or job["source"]=="evolution-campaign":
+            raise RuntimeError("External runtime detached from Agent OS")
         if job["source"]=="skill-evaluation":
             import skill_evaluation
             provider,output=skill_evaluation.run(sys.modules[__name__],job)
