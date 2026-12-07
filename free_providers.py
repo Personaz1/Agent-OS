@@ -2,10 +2,12 @@
 import os
 import time
 import httpx
+import opencode_cloud
 
 ANONYMOUS = {"ovh","horde"}
 
 SPECS = {
+    "opencode-cloud": ("",opencode_cloud.MODEL,None,30,1),
     "ovh": ("https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions", "Qwen3.8-27B", None, 100, 2),
     "horde": ("https://oai.aihorde.net/v1/chat/completions", "auto (available volunteer model)", None, 30, 1),
     "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
@@ -15,6 +17,8 @@ SPECS = {
 }
 
 def enabled(name):
+    if name=="opencode-cloud":
+        return opencode_cloud.enabled()
     if name in ANONYMOUS:
         return os.environ.get("AGENT_OS_ANONYMOUS_ENABLE")=="1"
     key = SPECS[name][2]
@@ -52,7 +56,7 @@ def status(queue):
                 "remaining_rolling_24h":left_day,"remaining_rolling_minute":left_min,
                 "limit_rolling_24h":daily,"limit_rolling_minute":minute,
                 "cooldown_until":row[0] if row else None,
-                "mode":"Anonymous; no account or billing credential" if name in ANONYMOUS else "Opt-in free account only; billing must remain disabled"})
+                "mode":"Official isolated CLI; explicit free model" if name=="opencode-cloud" else "Anonymous; no account or billing credential" if name in ANONYMOUS else "Opt-in free account only; billing must remain disabled"})
     return result
 
 def request(queue, client, name, messages):
@@ -63,6 +67,10 @@ def request(queue, client, name, messages):
     url,model,key,_,_ = SPECS[name]
     with queue.observe_provider(name):
         queue.progress(name+": request sent; awaiting response")
+        if name=="opencode-cloud":
+            reply=opencode_cloud.request(messages)
+            queue.progress(name+": response received")
+            return name,reply
         headers={}
         payload={"model":model,"messages":messages,"max_tokens":1024,"stream":False}
         if name=="ovh":
