@@ -23,6 +23,8 @@ SPECS = {
 }
 
 def enabled(name):
+    if name=="horde":
+        return os.environ.get("AGENT_OS_ANONYMOUS_ENABLE")=="1" and os.environ.get("AGENT_OS_HORDE_ENABLE")=="1"
     if name=="pollinations":
         return os.environ.get("AGENT_OS_ANONYMOUS_ENABLE")=="1" and os.environ.get("AGENT_OS_POLLINATIONS_ENABLE")=="1"
     if name=="opencode-cloud":
