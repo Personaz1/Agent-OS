@@ -33,9 +33,11 @@ class ProceduralMemoryTests(unittest.TestCase):
         self.assertNotIn("FIRST_PROCEDURE",p.context(q,self.future()))
         p.activate(q,first["id"],1)
         self.assertIn("FIRST_PROCEDURE",p.context(q,self.future()))
+        self.assertNotIn("SECOND_PROCEDURE",e.context(q,self.future()))
         self.assertEqual(len(p.library(q)[0]["versions"]),2)
         p.activate(q,first["id"],None)
         self.assertEqual(p.context(q,self.future()),"")
+        self.assertEqual(e.context(q,self.future()),"")
 
     def test_revoked_evidence_invalidates_version(self):
         job=self.reviewed("REVOKED_PROCEDURE")
