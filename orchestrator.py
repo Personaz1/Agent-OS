@@ -302,7 +302,7 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False, only=None)
                         json={"model":KILO_MODEL,"messages":messages,"max_tokens":2048})
                     if r.status_code in (402,429):
                         with db() as c:
-                            c.execute("INSERT INTO cooldowns VALUES('kilo',?) ON CONFLICT(pool) DO UPDATE SET until=MAX(until,excluded.until)",(time.time()+300,))
+                            c.execute("INSERT INTO cooldowns VALUES('kilo',?) ON CONFLICT(pool) DO UPDATE SET until=MAX(until,excluded.until)",(time.time()+free_providers.backoff_seconds(r,3600 if r.status_code==402 else 300),))
                     r.raise_for_status()
                     output=free_providers.completion_text(r.json())
                     progress("Kilo: response received")
@@ -336,7 +336,7 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False, only=None)
                     json={"model":FREE_MODEL,"messages":messages,"max_tokens":2048,
                           "provider":{"allow_fallbacks":False,"max_price":{"prompt":0,"completion":0}}})
                 if r.status_code in (402,429):
-                    cooldown(300 if r.status_code==429 else 3600)
+                    cooldown(free_providers.backoff_seconds(r,300 if r.status_code==429 else 3600))
                 r.raise_for_status()
                 output=free_providers.completion_text(r.json())
                 progress("OpenRouter: response received")
