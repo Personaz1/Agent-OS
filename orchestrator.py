@@ -21,7 +21,7 @@ FREE_MODEL = "openrouter/free"
 # Conservative self-imposed rolling limits, not a promise of provider capacity.
 DAILY_LIMIT, MINUTE_LIMIT = 50, 20
 KILO_HOURLY_LIMIT = 200
-KILO_MODEL = "kilo-auto/free"
+KILO_MODEL = free_providers.KILO_FREE_MODEL
 KILO_URL = "https://ai-gateway.kilo.ai/api/v1/chat/completions"
 CURRENT_JOB = ContextVar("current_job", default=None)
 
@@ -296,7 +296,9 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False, only=None)
             try:
                 # Intentionally anonymous: never send Kilo credentials or select paid models.
                 with observe_provider("kilo"):
-                    read_timeout=120.0
+                    if not free_providers.kilo_catalog_eligible(client):
+                        raise RuntimeError("Pinned free Kilo model not currently verified")
+                    read_timeout=45.0
                     progress("Kilo: request sent; waiting for response ("+str(int(read_timeout))+"s read timeout)")
                     r=client.post(KILO_URL,timeout=httpx.Timeout(read_timeout,connect=6.0),
                         json={"model":KILO_MODEL,"messages":messages,"max_tokens":2048})
@@ -304,7 +306,7 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False, only=None)
                         with db() as c:
                             c.execute("INSERT INTO cooldowns VALUES('kilo',?) ON CONFLICT(pool) DO UPDATE SET until=MAX(until,excluded.until)",(time.time()+free_providers.backoff_seconds(r,3600 if r.status_code==402 else 300),))
                     r.raise_for_status()
-                    output=free_providers.completion_text(r.json())
+                    output=free_providers.kilo_final_text(r.json())
                     progress("Kilo: response received")
                     return "kilo",output[:50000]
             except (httpx.HTTPError,ValueError,KeyError,IndexError,TypeError,RuntimeError) as exc:
