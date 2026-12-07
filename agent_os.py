@@ -17,6 +17,7 @@ import procedural_memory
 import skill_discovery
 import skill_evaluation
 import skill_statistics
+import skill_lifecycle
 import agent_mailbox
 import asyncio
 from starlette.concurrency import run_in_threadpool
@@ -78,7 +79,7 @@ def dashboard():
 @app.get("/api/state")
 def state():
     with db() as c:
-        return {"demo":demo_mode.enabled(),"mailbox":agent_mailbox.status(),"providers":queue.providers(),"jobs":queue.jobs(),"runners":runtime_manager.registry(),"evolution":evolution.status(),"reviews":experience.recent(queue),"skills":procedural_memory.library(queue),"skill_candidates":skill_discovery.discover(queue),"skill_evaluations":skill_evaluation.recent(queue),"skill_statistics":skill_statistics.report(queue),"inbox":[dict(r) for r in c.execute("SELECT * FROM inbox ORDER BY id DESC LIMIT 100")],"contacts":[dict(r) for r in c.execute("SELECT * FROM contacts")]}
+        return {"demo":demo_mode.enabled(),"mailbox":agent_mailbox.status(),"providers":queue.providers(),"jobs":queue.jobs(),"runners":runtime_manager.registry(),"evolution":evolution.status(),"reviews":experience.recent(queue),"skills":procedural_memory.library(queue),"skill_candidates":skill_discovery.discover(queue),"skill_evaluations":skill_evaluation.recent(queue),"skill_statistics":skill_statistics.report(queue),"skill_recommendations":skill_lifecycle.report(queue),"skill_decisions":skill_lifecycle.history(queue),"inbox":[dict(r) for r in c.execute("SELECT * FROM inbox ORDER BY id DESC LIMIT 100")],"contacts":[dict(r) for r in c.execute("SELECT * FROM contacts")]}
 
 @app.post("/api/contacts")
 def contact(item: Contact):
@@ -217,6 +218,17 @@ class SkillEvaluation(BaseModel):
 def evaluate_skill(skill_id: int,item: SkillEvaluation):
     try:
         return {"id":skill_evaluation.submit(queue,skill_id,item.version,item.task,item.expected)}
+    except ValueError as exc:
+        raise HTTPException(422,str(exc))
+
+class SkillDecision(BaseModel):
+    fingerprint: str = Field(min_length=64,max_length=64)
+    action: str
+
+@app.post("/api/skills/{skill_id}/decide")
+def decide_skill(skill_id: int,item: SkillDecision):
+    try:
+        return skill_lifecycle.decide(queue,skill_id,item.fingerprint,item.action)
     except ValueError as exc:
         raise HTTPException(422,str(exc))
 
