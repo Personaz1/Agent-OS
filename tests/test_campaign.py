@@ -13,7 +13,7 @@ class CampaignTests(unittest.TestCase):
         root=Path(tmp.name).resolve()
         self.snapshot=root/"snapshots"/"Agent-OS"
         self.snapshot.mkdir(parents=True)
-        (self.snapshot/"README.md").write_text("baseline")
+        (self.snapshot/"README.md").write_text("baseline\n")
         (root/"models").mkdir()
         for obj,key,value in [(q,"DB",root/"jobs.sqlite"),(r,"STATE",root)]:
             p=patch.object(obj,key,value)
@@ -31,11 +31,12 @@ class CampaignTests(unittest.TestCase):
 
     def test_bound_campaign_dispatch(self):
         job=self.approve()
-        with patch.object(r,"run",return_value="review diff") as run:
+        with patch.object(r,"run",return_value="--- UNTRUSTED REVIEW DIFF ---\ndiff -ruN /input/README.md /work/project/README.md\n--- /input/README.md\n+++ /work/project/README.md\n@@ -1 +1 @@\n-baseline\n+improved\n") as run:
             self.assertTrue(q.work_once())
             run.assert_called_once()
             self.assertEqual(run.call_args.args[0],"hermes")
         self.assertEqual(q.jobs()[0]["state"],"review")
+        self.assertIn("candidate_validated",q.jobs()[0]["output"])
         self.assertEqual(c.status(q)[0]["job_id"],job)
         with self.assertRaises(ValueError):
             self.approve()
@@ -56,3 +57,10 @@ class CampaignTests(unittest.TestCase):
         (self.snapshot/"link").symlink_to(self.snapshot/"README.md")
         with self.assertRaises(ValueError):
             c.preview(q,self.proposal)
+
+    def test_protected_patch_blocked(self):
+        self.approve()
+        with patch.object(r,"run",return_value="--- UNTRUSTED REVIEW DIFF ---\ndiff -ruN /input/SOUL.md /work/project/SOUL.md\n--- /input/SOUL.md\n+++ /work/project/SOUL.md\n@@ -1 +1 @@\n-a\n+b\n"):
+            q.work_once()
+        self.assertEqual(q.jobs()[0]["state"],"failed")
+        self.assertIn("Candidate review blocked",q.jobs()[0]["error"])
