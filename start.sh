@@ -12,11 +12,14 @@ elif [ "${1:-}" = "--bridge-test" ]; then
   export AGENT_OS_DEMO=0
   export AGENT_OS_KILO_ENABLE=1
   export AGENT_OS_MAILBOX_TEST=1
+elif [ "${1:-}" = "--setup" ]; then
+  export AGENT_OS_DEMO=0
+  export AGENT_OS_KILO_ENABLE=1
 elif [ "${1:-}" = "--free" ]; then
   export AGENT_OS_DEMO=0
   export AGENT_OS_KILO_ENABLE=1
 elif [ "$#" -gt 0 ]; then
-  echo 'Usage: bash start.sh [--demo|--free|--bridge-test]'; exit 2
+  echo 'Usage: bash start.sh [--demo|--free|--bridge-test|--setup]'; exit 2
 else
   export AGENT_OS_DEMO=0
 fi
@@ -28,4 +31,7 @@ fi
 .venv/bin/python -c 'import sys; assert sys.version_info >= (3,11), "Python 3.11+ required"'
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python -m unittest discover -s tests -v
+if [ "${1:-}" = "--setup" ]; then
+  .venv/bin/python provider_config.py
+fi
 exec .venv/bin/python launch.py
