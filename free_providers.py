@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 import httpx
 import opencode_cloud
+import routing
 
 ANONYMOUS = {"ovh","horde","pollinations"}
 KILO_FREE_MODEL="nvidia/nemotron-3.5-lightning:free"
@@ -104,7 +105,7 @@ def reserve(queue, name):
         c.execute("BEGIN IMMEDIATE")
         if c.execute("SELECT 1 FROM cooldowns WHERE pool=? AND until>?",(name,now)).fetchone():
             return False
-        if not all(remaining(c,name,now)):
+        if not all(remaining(c,name,now)) or not routing.reserve_attempt():
             return False
         c.execute("INSERT INTO attempts(pool,at) VALUES(?,?)",(name,now))
         c.execute("DELETE FROM attempts WHERE at<?",(now-86400,))
@@ -153,6 +154,7 @@ def _request(queue, client, name, messages, reserved=False):
     with queue.observe_provider(name):
         queue.progress(name+": request sent; awaiting response")
         if name=="opencode-cloud":
+            routing.check_time()
             reply=opencode_cloud.request(messages)
             queue.progress(name+": response received")
             return name,reply
@@ -175,6 +177,7 @@ def _request(queue, client, name, messages, reserved=False):
             payload["max_tokens"]=512
         elif key is not None:
             headers={"Authorization":"Bearer "+os.environ[key]}
+        routing.check_time()
         r = client.post(url,headers=headers,json=payload,timeout=httpx.Timeout(35.0 if name=="pollinations" else 90.0 if name in ANONYMOUS else 45.0,connect=6.0))
         if r.status_code in (402,429):
             with queue.db() as c:
