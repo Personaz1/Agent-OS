@@ -39,7 +39,7 @@ def regular(root,rel):
 def copy_model(source,dest,model):
     source=Path(source).resolve()
     dest=Path(dest).absolute()
-    if dest.exists() and dest.resolve()!=dest:
+    if dest.resolve()!=dest:
         raise ValueError("Destination model store must not be a symlink")
     if dest==source or source in dest.parents or dest in source.parents:
         raise ValueError("Use a separate model store")
@@ -49,7 +49,7 @@ def copy_model(source,dest,model):
         raise ValueError("Oversized model manifest")
     manifest=json.loads(raw)
     descriptors=[manifest["config"],*manifest["layers"]]
-    if not 1<=len(descriptors)<=100:
+    if not isinstance(manifest.get('layers'),list) or not 1<=len(descriptors)<=100:
         raise ValueError("Invalid manifest descriptor count")
     dest.mkdir(mode=0o755,parents=True,exist_ok=True)
     for desc in descriptors:
@@ -85,7 +85,7 @@ def copy_model(source,dest,model):
     if target.parent.resolve()!=target.parent or target.is_symlink():
         raise ValueError("Destination manifest path is a symlink")
     if target.exists():
-        if target.read_bytes()!=raw:
+        if not target.is_file() or target.read_bytes()!=raw:
             raise ValueError("Existing destination manifest differs; not overwritten")
     else:
         fd,tmp=tempfile.mkstemp(prefix=".manifest-",dir=target.parent)
