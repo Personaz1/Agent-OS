@@ -49,6 +49,16 @@ class RuntimeTests(unittest.TestCase):
             self.assertEqual(cmd[cmd.index("--user")+1],"1000:1000")
             self.assertNotIn(".hermes"," ".join(cmd))
 
+    def test_independent_smoke_readback(self):
+        from subprocess import CompletedProcess
+        expected=b"verified\n"
+        with patch.object(r.subprocess,"run",return_value=CompletedProcess([],0,stdout=expected)) as run:
+            r.verify_smoke_file("test-container",expected)
+            self.assertEqual(run.call_args.args[0][:3],["docker","exec","test-container"])
+        with patch.object(r.subprocess,"run",return_value=CompletedProcess([],0,stdout=b"wrong")):
+            with self.assertRaises(RuntimeError):
+                r.verify_smoke_file("test-container",expected)
+
     def test_unimplemented(self):
         with self.assertRaises(ValueError):
             r.build_command("goose","demo","test")
