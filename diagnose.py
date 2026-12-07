@@ -11,7 +11,7 @@ import orchestrator as q
 def main():
     provider_config.load()
     parser=argparse.ArgumentParser()
-    parser.add_argument("--provider",choices=["ollama","kilo","gemini","groq","openrouter","ovh","horde","all"],default="all")
+    parser.add_argument("--provider",choices=["ollama","kilo","gemini","groq","openrouter","ovh","horde","opencode-cloud","all"],default="all")
     args=parser.parse_args()
     states=q.providers()
     chosen=[p for p in states if p["id"]==args.provider or (args.provider=="all" and p["enabled"])]
