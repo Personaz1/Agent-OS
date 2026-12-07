@@ -65,7 +65,11 @@ def init():
 def enqueue(project, prompt, source="owner", external=False, engine="analysis"):
     if demo_mode.enabled() and (external or engine != "analysis"):
         raise ValueError("Demo mode permits only offline fixture analysis")
-    if engine not in ("analysis", "supervisor", *runtime_manager.ENGINES):
+    if engine=="research":
+        from research_digest import TOPICS
+        if source!="owner" or not external or prompt not in TOPICS:
+            raise ValueError("Research requires an explicitly authorized public topic")
+    if engine not in ("analysis", "supervisor", "research", *runtime_manager.ENGINES):
         raise ValueError("Unsupported engine")
     if engine in runtime_manager.ENGINES and (source != "owner" or external):
         raise ValueError("Coding runners require owner-only offline tasks")
@@ -376,6 +380,9 @@ def work_once():
         if job["source"]=="skill-evaluation":
             import skill_evaluation
             provider,output=skill_evaluation.run(sys.modules[__name__],job)
+        elif job["engine"]=="research":
+            import research_agent
+            provider,output=research_agent.run(sys.modules[__name__],job)
         elif job["engine"]=="analysis":
             provider,output=run_job(job)
         elif job["engine"]=="supervisor":
