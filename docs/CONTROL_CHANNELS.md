@@ -52,3 +52,12 @@ After the owner creates a dedicated private personal repository with Issues enab
     bash start.sh --mailbox
 
 The setup probes account identity, repository ownership, numeric ID, explicit private visibility, and issue read access. It stores only the repository binding and return preference in a mode-0600 local JSON file. It does not create repositories, save tokens, test comment-write permission, post comments, or change GitHub access. Omit --allow-return for intake only. The saved profile is loaded by the dedicated launcher mode, revalidated at startup, and checked during subsequent polling and result release. Existing environment-based configuration remains supported. The live private mailbox and connector access still require owner setup and a round-trip test.
+
+
+## Read-only round-trip verification
+
+After configuring the saved private mailbox and starting the worker, use a fresh, nonconfidential issue authored by the configured owner, with title prefix [Agent OS]. For example, request a short explanation of a checksum. The following command checks a specific issue without importing it, running inference, publishing data, or altering the local job database:
+
+    .venv/bin/python mailbox_diagnose.py --issue 1
+
+Replace 1 with the actual issue number. The diagnostic revalidates the saved repository and account, reads the exact issue, locates the immutable local job binding, checks the task state and, if released, compares the remote comment author, issue URL, comment ID and full approved comment against the local delivery record. It prints only the stage and, when verified, the numeric comment ID. Typical stages are awaiting_import, local_queued, local_running, local_failed, awaiting_owner_release, return_disabled, request_changed, remote_receipt_mismatch, and round_trip_verified. Exit code 0 means the round trip is verified; 2 means incomplete or blocked. It does not prove semantic correctness, ChatGPT connector access to the private repository, or real-time reachability from this chat. The current CI tests simulate the GitHub responses and local result.
