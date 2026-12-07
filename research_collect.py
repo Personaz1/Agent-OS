@@ -13,7 +13,7 @@ from urllib.parse import quote
 import httpx
 
 STATE=Path(os.environ.get("AGENT_OS_STATE","~/.agent-os")).expanduser()
-REPOS=("NousResearch/hermes-agent","anomalyco/opencode","huggingface/transformers")
+REPOS=("anomalyco/opencode","huggingface/transformers")
 QUERY="large language model autonomous agents"
 UA="Agent-OS research metadata collector/1.0"
 ATOM={"a":"http://www.w3.org/2005/Atom","arxiv":"http://arxiv.org/schemas/atom"}
