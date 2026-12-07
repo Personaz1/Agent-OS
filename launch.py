@@ -46,9 +46,33 @@ def main():
         worker=subprocess.Popen([sys.executable,"orchestrator.py"],cwd=HERE)
         processes.append(worker)
         print("Agent OS: "+URL+" — Ctrl+C stops both processes",flush=True)
-        while all(p.poll() is None for p in processes):
+        restarts=[]
+        while True:
             time.sleep(.5)
-        raise RuntimeError("A service exited; inspect terminal output")
+            for i,proc in enumerate(processes):
+                if proc.poll() is None:
+                    continue
+                now=time.monotonic()
+                restarts=[t for t in restarts if now-t<600]
+                if len(restarts)>=3:
+                    raise RuntimeError("Service restart limit reached; inspect terminal output")
+                restarts.append(now)
+                script=("agent_os.py","orchestrator.py")[i]
+                print("Agent OS: restarting "+script+" after exit "+str(proc.returncode),flush=True)
+                time.sleep(2)
+                if i==0 and ready():
+                    raise RuntimeError("Dashboard port already in use; refusing duplicate service")
+                child=subprocess.Popen([sys.executable,script],cwd=HERE)
+                processes[i]=child
+                if i==0:
+                    for _ in range(50):
+                        if child.poll() is not None:
+                            break
+                        if ready():
+                            break
+                        time.sleep(.2)
+                    else:
+                        raise RuntimeError("Dashboard restart timed out")
     except KeyboardInterrupt:
         pass
     finally:
