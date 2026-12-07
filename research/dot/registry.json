@@ -1,0 +1,708 @@
+{
+  "schema_version": 1,
+  "as_of": "2026-12-07",
+  "scope": "Research evidence; not production configuration or permission to execute",
+  "default_policy": {
+    "max_usd": 0,
+    "max_attempts_total": 2,
+    "deadline_seconds": 30,
+    "gateway_builtin_tools": false,
+    "allow_paid_fallback": false,
+    "fallback_after_stream_or_side_effect": false,
+    "unknown_entitlement": "deny",
+    "require_privacy_eligibility": true,
+    "redirects": "deny",
+    "missing_quota_or_price": "deny",
+    "transient_429_or_5xx": "cooldown_with_jitter",
+    "401_or_403_or_402": "disable_until_reverified"
+  },
+  "providers": [
+    {
+      "id": "kilo",
+      "class": "anonymous",
+      "protocol": "chat_completions",
+      "endpoint": "https://ai-gateway.kilo.ai/api/v1/chat/completions",
+      "credential": "none",
+      "example_models": [
+        "liquid/lfm-3-1.7b:free"
+      ],
+      "quota": "200 requests/h/IP",
+      "billing_constraint": "No Authorization; exact current isFree and zero token-price model only",
+      "tool_calling": "Tools advertised; actual tool probe limited (429)",
+      "data_and_region": "Synthetic/public inputs only absent endpoint-specific assurances",
+      "verification": "probe_see_results",
+      "sources": [
+        "https://kilo.ai/docs/gateway/authentication",
+        "https://kilo.ai/docs/gateway/models-and-providers",
+        "https://kilo.ai/docs/gateway/api-reference"
+      ],
+      "enabled_by_default": false,
+      "observed_latency_ms": 4103,
+      "quality_benchmark": null,
+      "would_consider_fallback_after_verification": true
+    },
+    {
+      "id": "openrouter",
+      "class": "recurring",
+      "protocol": "chat_completions",
+      "endpoint": "https://openrouter.ai/api/v1/chat/completions",
+      "credential": "OPENROUTER_API_KEY",
+      "example_models": [
+        "google/gemma-4-31b-it:free",
+        "nvidia/nemotron-3.5-super-vl:free"
+      ],
+      "quota": "20 RPM and 50 RPD without purchase",
+      "billing_constraint": "Exact :free IDs and current zero prompt+completion price; no BYOK, plugins, preset, paid routes or credit purchases",
+      "tool_calling": "Local functions if live catalog advertises tools and actual endpoint passes",
+      "data_and_region": "Upstream policy varies; public inputs unless separately approved",
+      "verification": "anonymous_catalog_only",
+      "sources": [
+        "https://openrouter.ai/api/v1/models",
+        "https://openrouter.ai/pricing",
+        "https://openrouter.ai/docs/guides/routing/provider-selection",
+        "https://openrouter.ai/privacy"
+      ],
+      "enabled_by_default": false,
+      "observed_latency_ms": null,
+      "quality_benchmark": null,
+      "would_consider_fallback_after_verification": true
+    },
+    {
+      "id": "gemini",
+      "class": "recurring",
+      "protocol": "google_generate_content",
+      "endpoint": "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+      "credential": "GEMINI_API_KEY",
+      "example_models": [
+        "gemini-3.1-flash-lite"
+      ],
+      "quota": "Project/model quota from AI Studio; RPD reset Pacific midnight",
+      "billing_constraint": "Use isolated unbilled eligible project only; no external grounding or paid tools",
+      "tool_calling": "Local functions documented for candidate; no execution by model",
+      "data_and_region": "Free-tier data policy region-dependent; only Paid Services permitted when making clients available to users in EEA/CH/UK",
+      "verification": "documentation_only",
+      "sources": [
+        "https://ai.google.dev/gemini-api/docs/pricing",
+        "https://ai.google.dev/gemini-api/docs/rate-limits",
+        "https://ai.google.dev/gemini-api/docs/function-calling",
+        "https://ai.google.dev/gemini-api/terms",
+        "https://ai.google.dev/api/generate-content"
+      ],
+      "enabled_by_default": false,
+      "observed_latency_ms": null,
+      "quality_benchmark": null,
+      "would_consider_fallback_after_verification": true
+    },
+    {
+      "id": "groq",
+      "class": "recurring",
+      "protocol": "chat_completions",
+      "endpoint": "https://api.groq.com/openai/v1/chat/completions",
+      "credential": "GROQ_API_KEY",
+      "example_models": [
+        "openai/gpt-oss-20b",
+        "openai/gpt-oss-120b"
+      ],
+      "quota": "30 RPM, 1000 RPD, 8000 TPM, 200000 TPD for listed models (free organization documented); actual account may differ",
+      "billing_constraint": "Free organization only; do not upgrade or route to paid service tiers",
+      "tool_calling": "Local functions documented; disable hosted tools and MCP",
+      "data_and_region": "Inference retention exceptions; check GroqCloud data terms",
+      "verification": "documentation_only",
+      "sources": [
+        "https://console.groq.com/docs/billing-faqs",
+        "https://console.groq.com/docs/rate-limits",
+        "https://console.groq.com/docs/api-reference",
+        "https://console.groq.com/docs/your-data",
+        "https://console.groq.com/docs/tool-use/overview"
+      ],
+      "enabled_by_default": false,
+      "observed_latency_ms": null,
+      "quality_benchmark": null,
+      "would_consider_fallback_after_verification": true
+    },
+    {
+      "id": "opencode_zen",
+      "class": "native_only",
+      "protocol": "native_cli",
+      "endpoint": null,
+      "credential": "none",
+      "example_models": [],
+      "quota": "Temporary model availability and native usage limits",
+      "billing_constraint": "No direct external routing for free chat; no native identity emulation",
+      "tool_calling": "Model dependent; native tool permissions required",
+      "data_and_region": "Free preview prompts can be used to improve models; public synthetic only",
+      "verification": "anonymous_catalog_only",
+      "sources": [
+        "https://opencode.ai/docs/console/api/inference",
+        "https://opencode.ai/docs/zen",
+        "https://opencode.ai/docs/models"
+      ],
+      "enabled_by_default": false,
+      "observed_latency_ms": null,
+      "quality_benchmark": null,
+      "would_consider_fallback_after_verification": false
+    },
+    {
+      "id": "cloudflare",
+      "class": "recurring",
+      "protocol": "chat_completions",
+      "endpoint": "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1/chat/completions",
+      "credential": "CLOUDFLARE_API_TOKEN",
+      "example_models": [
+        "@cf/zai-org/glm-4.7-flash"
+      ],
+      "quota": "10000 Neurons/day account allocation; resets 00:00 UTC",
+      "billing_constraint": "Workers Free only; refuse Workers Paid because overage can be billed",
+      "tool_calling": "Model-specific; use schema and probe per model",
+      "data_and_region": "Purpose/terms depend on model and Workers AI terms; keep sensitive inputs out",
+      "verification": "documentation_only",
+      "sources": [
+        "https://developers.cloudflare.com/workers-ai/platform/pricing/",
+        "https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/",
+        "https://developers.cloudflare.com/workers-ai/features/function-calling/",
+        "https://developers.cloudflare.com/workers-ai/platform/data-usage/",
+        "https://developers.cloudflare.com/workers-ai/models/glm-4.7-flash/"
+      ],
+      "enabled_by_default": false,
+      "observed_latency_ms": null,
+      "quality_benchmark": null,
+      "would_consider_fallback_after_verification": true
+    },
+    {
+      "id": "mistral",
+      "class": "excluded",
+      "protocol": "chat_completions",
+      "endpoint": "https://api.mistral.ai/v1/chat/completions",
+      "credential": "MISTRAL_API_KEY",
+      "example_models": [],
+      "quota": "Free plan does not include API access",
+      "billing_constraint": "Do not enable even if older experiment-tier docs or existing subscription are available",
+      "tool_calling": "Commercial API supports tools; not tested",
+      "data_and_region": "Outside allowed free scope",
+      "verification": "documentation_only",
+      "sources": [
+        "https://docs.mistral.ai/admin/billing-usage/usage-limits",
+        "https://docs.mistral.ai/api/"
+      ],
+      "enabled_by_default": false,
+      "observed_latency_ms": null,
+      "quality_benchmark": null,
+      "would_consider_fallback_after_verification": false
+    },
+    {
+      "id": "huggingface",
+      "class": "experiment",
+      "protocol": "chat_completions",
+      "endpoint": "https://router.huggingface.co/v1/chat/completions",
+      "credential": "HF_TOKEN",
+      "example_models": [],
+      "quota": "$0.10 monthly inference credits for free accounts subject to change",
+      "billing_constraint": "Only built-in billing and zero purchased credits; provider/model pricing required; no custom provider keys",
+      "tool_calling": "Model/provider-specific inference",
+      "data_and_region": "Provider retention/handling varies; public-only",
+      "verification": "documentation_only",
+      "sources": [
+        "https://huggingface.co/docs/inference-providers/en/pricing",
+        "https://huggingface.co/docs/inference-providers/en/tasks/chat-completion"
+      ],
+      "enabled_by_default": false,
+      "observed_latency_ms": null,
+      "quality_benchmark": null,
+      "would_consider_fallback_after_verification": false
+    },
+    {
+      "id": "ibm_watsonx",
+      "class": "recurring",
+      "protocol": "ibm_text_chat",
+      "endpoint": "https://{region}.ml.cloud.ibm.com/ml/v1/text/chat",
+      "credential": "IBM_IAM_TOKEN",
+      "example_models": [],
+      "quota": "Lite 300000 foundation-model tokens/month; 2 inference requests/sec",
+      "billing_constraint": "Lite runtime/project only; account signup may require a card for identity; no upgrade",
+      "tool_calling": "Tools depend on model; verify on pinned model",
+      "data_and_region": "Cloud region and service terms; no tenant access tested",
+      "verification": "documentation_only",
+      "sources": [
+        "https://www.ibm.com/docs/en/watsonx/saas?topic=cloud-watsonxai-runtime-plans",
+        "https://cloud.ibm.com/docs/account?topic=account-accounts-types",
+        "https://cloud.ibm.com/apidocs/watsonx-ai"
+      ],
+      "enabled_by_default": false,
+      "observed_latency_ms": null,
+      "quality_benchmark": null,
+      "would_consider_fallback_after_verification": true
+    },
+    {
+      "id": "cohere",
+      "class": "evaluation",
+      "protocol": "cohere_chat",
+      "endpoint": "https://api.cohere.com/v2/chat",
+      "credential": "COHERE_API_KEY",
+      "example_models": [],
+      "quota": "1000 calls/month on evaluation key across endpoints",
+      "billing_constraint": "Trial/evaluation key only; not production fallback",
+      "tool_calling": "Tools documented for eligible models; no model pinned",
+      "data_and_region": "Pilot with synthetic prompts only",
+      "verification": "documentation_only",
+      "sources": [
+        "https://docs.cohere.com/v2/docs/cohere-faqs",
+        "https://docs.cohere.com/v2/docs/rate-limits",
+        "https://docs.cohere.com/v2/reference/chat"
+      ],
+      "enabled_by_default": false,
+      "observed_latency_ms": null,
+      "quality_benchmark": null,
+      "would_consider_fallback_after_verification": false
+    },
+    {
+      "id": "ollama_local",
+      "class": "local",
+      "protocol": "ollama_chat",
+      "endpoint": "http://127.0.0.1:11434/api/chat",
+      "credential": "none",
+      "example_models": [],
+      "quota": "Host CPU/GPU/memory limits",
+      "billing_constraint": "Verified loopback only; offline installed weights; disable cloud, no remote model IDs",
+      "tool_calling": "Per locally installed model, verify tool output",
+      "data_and_region": "Do not expose unauthenticated daemon; verify model licence; owns hardware/infrastructure costs",
+      "verification": "documentation_only",
+      "sources": [
+        "https://docs.ollama.com/api/chat",
+        "https://docs.ollama.com/capabilities/tool-calling",
+        "https://docs.ollama.com/faq"
+      ],
+      "enabled_by_default": false,
+      "observed_latency_ms": null,
+      "quality_benchmark": null,
+      "would_consider_fallback_after_verification": true
+    },
+    {
+      "id": "cerebras",
+      "class": "excluded",
+      "protocol": "chat_completions",
+      "endpoint": "https://api.cerebras.ai/v1/chat/completions",
+      "credential": "CEREBRAS_API_KEY",
+      "example_models": [],
+      "quota": "One-time $5 trial expires in 30 days",
+      "billing_constraint": "Payment method required for activation; no recurring free floor",
+      "tool_calling": "Not evaluated",
+      "data_and_region": "Outside allowed free scope",
+      "verification": "documentation_only",
+      "sources": [
+        "https://inference-docs.cerebras.ai/support/rate-limits"
+      ],
+      "enabled_by_default": false,
+      "observed_latency_ms": null,
+      "quality_benchmark": null,
+      "would_consider_fallback_after_verification": false
+    },
+    {
+      "id": "github_models",
+      "class": "excluded",
+      "protocol": "retired",
+      "endpoint": null,
+      "credential": "",
+      "example_models": [],
+      "quota": "None",
+      "billing_constraint": "GitHub Models API retired July 30 2026",
+      "tool_calling": "Not applicable",
+      "data_and_region": "Not applicable",
+      "verification": "documentation_only",
+      "sources": [
+        "https://docs.github.com/en/github-models"
+      ],
+      "enabled_by_default": false,
+      "observed_latency_ms": null,
+      "quality_benchmark": null,
+      "would_consider_fallback_after_verification": false
+    },
+    {
+      "id": "together",
+      "class": "excluded",
+      "protocol": "chat_completions",
+      "endpoint": "https://api.together.xyz/v1/chat/completions",
+      "credential": "TOGETHER_API_KEY",
+      "example_models": [],
+      "quota": "None",
+      "billing_constraint": "Requires minimum $5 purchase",
+      "tool_calling": "Not evaluated",
+      "data_and_region": "Outside allowed free scope",
+      "verification": "documentation_only",
+      "sources": [
+        "https://support.together.ai/articles/1862638756-changes-to-free-tier-and-billing-july-2025"
+      ],
+      "enabled_by_default": false,
+      "observed_latency_ms": null,
+      "quality_benchmark": null,
+      "would_consider_fallback_after_verification": false
+    },
+    {
+      "id": "sambanova",
+      "class": "excluded",
+      "protocol": "chat_completions",
+      "endpoint": "https://api.sambanova.ai/v1/chat/completions",
+      "credential": "SAMBANOVA_API_KEY",
+      "example_models": [],
+      "quota": "No usable no-spend tier",
+      "billing_constraint": "Payment method and credit purchase before first request",
+      "tool_calling": "Not evaluated",
+      "data_and_region": "Outside allowed free scope",
+      "verification": "documentation_only",
+      "sources": [
+        "https://cloud.sambanova.ai/plans"
+      ],
+      "enabled_by_default": false,
+      "observed_latency_ms": null,
+      "quality_benchmark": null,
+      "would_consider_fallback_after_verification": false
+    },
+    {
+      "id": "vercel_ai_gateway",
+      "class": "recurring",
+      "protocol": "chat_completions",
+      "endpoint": "https://ai-gateway.vercel.sh/v1/chat/completions",
+      "credential": "AI_GATEWAY_API_KEY",
+      "example_models": [],
+      "quota": "$5 monthly credit on unpaid team for eligible subset only; per-model limits",
+      "billing_constraint": "Never buy credits; stop on balance/quota; separate free eligibility attestations per model",
+      "tool_calling": "OpenAI-compatible; check model/route",
+      "data_and_region": "Upstream policy and availability of ZDR vary; no private prompts",
+      "verification": "documentation_only",
+      "sources": [
+        "https://vercel.com/docs/ai-gateway/pricing",
+        "https://vercel.com/docs/ai-gateway/openai-compatibility",
+        "https://vercel.com/changelog/zero-data-retention-no-prompt-training-on-ai-gateway"
+      ],
+      "enabled_by_default": false,
+      "observed_latency_ms": null,
+      "quality_benchmark": null,
+      "would_consider_fallback_after_verification": true
+    },
+    {
+      "id": "pollinations_classic",
+      "class": "anonymous",
+      "protocol": "chat_completions",
+      "endpoint": "https://text.pollinations.ai/v1/chat/completions",
+      "credential": "none",
+      "example_models": [
+        "openai-fast"
+      ],
+      "quota": "100 replies/day/IP; reset midnight UTC; min 45 sec and no parallel calls",
+      "billing_constraint": "Classic only; no x402 or modern prepaid API; stop on 402",
+      "tool_calling": "Unknown until a real tool round-trip; no implicit built-ins",
+      "data_and_region": "Public synthetic prompts only",
+      "verification": "probe_see_results",
+      "sources": [
+        "https://github.com/pollinations/pollinations/blob/master/APIDOCS.md",
+        "https://gen.pollinations.ai/docs"
+      ],
+      "enabled_by_default": false,
+      "observed_latency_ms": 6472,
+      "quality_benchmark": null,
+      "would_consider_fallback_after_verification": true
+    },
+    {
+      "id": "netlify_ai_gateway",
+      "class": "recurring",
+      "protocol": "netlify_runtime",
+      "endpoint": null,
+      "credential": "NETLIFY_RUNTIME_INJECTED",
+      "example_models": [],
+      "quota": "300 shared credits/month on credit-based Free plan",
+      "billing_constraint": "Restricted to supported deployed contexts; avoid billable plan; credits shared with sites",
+      "tool_calling": "Model-dependent",
+      "data_and_region": "Upstream routes require review; not a desktop fallback",
+      "verification": "documentation_only",
+      "sources": [
+        "https://docs.netlify.com/build/ai-gateway/overview/",
+        "https://www.netlify.com/pricing/"
+      ],
+      "enabled_by_default": false,
+      "observed_latency_ms": null,
+      "quality_benchmark": null,
+      "would_consider_fallback_after_verification": true
+    },
+    {
+      "id": "nvidia_nim",
+      "class": "evaluation",
+      "protocol": "chat_completions",
+      "endpoint": "https://integrate.api.nvidia.com/v1/chat/completions",
+      "credential": "NVIDIA_API_KEY",
+      "example_models": [],
+      "quota": "Current guaranteed recurring quota not established",
+      "billing_constraint": "Developer program prototyping/testing only; production enterprise entitlement excluded",
+      "tool_calling": "Model-specific, e.g. GPT OSS 120B docs",
+      "data_and_region": "Review prototype terms; synthetic only",
+      "verification": "documentation_only",
+      "sources": [
+        "https://docs.api.nvidia.com/nim/docs/product",
+        "https://docs.api.nvidia.com/nim/reference/llm-apis",
+        "https://docs.api.nvidia.com/nim/reference/openai-gpt-oss-120b-infer"
+      ],
+      "enabled_by_default": false,
+      "observed_latency_ms": null,
+      "quality_benchmark": null,
+      "would_consider_fallback_after_verification": false
+    },
+    {
+      "id": "publicai",
+      "class": "excluded",
+      "protocol": "chat_completions",
+      "endpoint": "https://api.publicai.co/v1/chat/completions",
+      "credential": "PUBLICAI_API_KEY",
+      "example_models": [],
+      "quota": "One-time $2 signup credit",
+      "billing_constraint": "No verified recurring free inference",
+      "tool_calling": "Not tested",
+      "data_and_region": "Outside allowed recurring routes",
+      "verification": "documentation_only",
+      "sources": [
+        "https://platform.publicai.co/plans"
+      ],
+      "enabled_by_default": false,
+      "observed_latency_ms": null,
+      "quality_benchmark": null,
+      "would_consider_fallback_after_verification": false
+    },
+    {
+      "id": "ollama_cloud",
+      "class": "excluded",
+      "protocol": "ollama_chat",
+      "endpoint": "https://ollama.com/api/chat",
+      "credential": "OLLAMA_API_KEY",
+      "example_models": [],
+      "quota": "Pay-per-token on public starter plan",
+      "billing_constraint": "Use local Ollama instead; do not assume past starter quotas",
+      "tool_calling": "Not tested",
+      "data_and_region": "Outside allowed free scope",
+      "verification": "documentation_only",
+      "sources": [
+        "https://ollama.com/pricing",
+        "https://docs.ollama.com/cloud"
+      ],
+      "enabled_by_default": false,
+      "observed_latency_ms": null,
+      "quality_benchmark": null,
+      "would_consider_fallback_after_verification": false
+    },
+    {
+      "id": "siliconflow_cn",
+      "class": "unconfirmed",
+      "protocol": "chat_completions",
+      "endpoint": "https://api.siliconflow.cn/v1/chat/completions",
+      "credential": "SILICONFLOW_API_KEY",
+      "example_models": [],
+      "quota": "Free models fixed/load-sensitive limits in China docs",
+      "billing_constraint": "No signup, geographic entitlement or exact model established; do not transfer claim to global host",
+      "tool_calling": "Not verified",
+      "data_and_region": "Region and model policy require validation",
+      "verification": "documentation_only",
+      "sources": [
+        "https://docs.siliconflow.cn/docs/userguide/faqs/rate-limit-and-upgradation"
+      ],
+      "enabled_by_default": false,
+      "observed_latency_ms": null,
+      "quality_benchmark": null,
+      "would_consider_fallback_after_verification": false
+    },
+    {
+      "id": "llamacpp_local",
+      "class": "local",
+      "protocol": "chat_completions",
+      "endpoint": "http://127.0.0.1:8080/v1/chat/completions",
+      "credential": "none",
+      "example_models": [],
+      "quota": "Host CPU/GPU/memory limits",
+      "billing_constraint": "Loopback only; offline installed GGUF; no remote download during runs",
+      "tool_calling": "Depends on template and model; test real round-trip",
+      "data_and_region": "Host costs and weight license are separate",
+      "verification": "documentation_only",
+      "sources": [
+        "https://github.com/ggml-org/llama.cpp/tree/master/tools/server"
+      ],
+      "enabled_by_default": false,
+      "observed_latency_ms": null,
+      "quality_benchmark": null,
+      "would_consider_fallback_after_verification": true
+    },
+    {
+      "id": "vllm_local",
+      "class": "local",
+      "protocol": "chat_completions",
+      "endpoint": "http://127.0.0.1:8000/v1/chat/completions",
+      "credential": "none",
+      "example_models": [],
+      "quota": "Host accelerator/CPU/memory limits",
+      "billing_constraint": "Loopback only; preloaded compatible weights; disable remote code and downloads by default",
+      "tool_calling": "Parser and chat template model-specific",
+      "data_and_region": "Host costs and weight license are separate",
+      "verification": "documentation_only",
+      "sources": [
+        "https://docs.vllm.ai/en/latest/serving/openai_compatible_server.html",
+        "https://docs.vllm.ai/en/latest/features/tool_calling.html"
+      ],
+      "enabled_by_default": false,
+      "observed_latency_ms": null,
+      "quality_benchmark": null,
+      "would_consider_fallback_after_verification": true
+    }
+  ],
+  "runtimes": [
+    {
+      "id": "hermes",
+      "argv": [
+        "hermes",
+        "chat",
+        "--oneshot",
+        "--max-turns",
+        "4",
+        "-q",
+        "{prompt}",
+        "--format",
+        "stream-json"
+      ],
+      "environment": {},
+      "output": "NDJSON result event with exit_code; process codes 0/1/130",
+      "guard": "Dedicated profile; disable unnecessary toolsets; no YOLO; isolated workspace; explicit no-cost provider",
+      "availability": "Docs only, not run",
+      "sources": [
+        "https://github.com/NousResearch/hermes-agent/blob/v0.23.6/website/docs/reference/cli-commands.md",
+        "https://hermes-agent.nousresearch.com/docs/reference/toolsets-reference",
+        "https://hermes-agent.nousresearch.com/docs/user-guide/security"
+      ],
+      "enabled_by_default": false,
+      "invocation_forbidden": false
+    },
+    {
+      "id": "openclaw",
+      "argv": [
+        "openclaw",
+        "agent",
+        "--agent",
+        "research",
+        "--session-key",
+        "{run_id}",
+        "--message-file",
+        "-",
+        "--json",
+        "--timeout",
+        "120",
+        "--local"
+      ],
+      "environment": {},
+      "output": "JSON stdout; diagnostics stderr",
+      "guard": "No deliver; sandbox all per session with read-only/no workspace; deny side effects; embedded is not offline; check help for newer flags; 2026.3.24 uses --message and --session-id",
+      "availability": "Docs only, not run",
+      "sources": [
+        "https://docs.openclaw.ai/cli/agent",
+        "https://docs.openclaw.ai/gateway/config-agents/sandbox"
+      ],
+      "enabled_by_default": false,
+      "invocation_forbidden": false
+    },
+    {
+      "id": "goose",
+      "argv": [
+        "goose",
+        "run",
+        "--no-profile",
+        "--no-session",
+        "--max-turns",
+        "4",
+        "--output-format",
+        "stream-json",
+        "--instructions",
+        "-"
+      ],
+      "environment": {
+        "GOOSE_MODE": "chat",
+        "GOOSE_DISABLE_SESSION_NAMING": "1"
+      },
+      "output": "JSON stream",
+      "guard": "Chat mode tool-free; no-profile skips extensions but is not an OS sandbox; isolate state and network",
+      "availability": "Docs only, not run",
+      "sources": [
+        "https://github.com/aaif-goose/goose/blob/main/documentation/docs/guides/goose-cli-commands.md",
+        "https://github.com/aaif-goose/goose/blob/main/crates/goose-cli/src/cli.rs",
+        "https://goose.vcorp.ai/docs/guides/managing-tools/goose-permissions/"
+      ],
+      "enabled_by_default": false,
+      "invocation_forbidden": false
+    },
+    {
+      "id": "cline",
+      "argv": [
+        "cline",
+        "--json",
+        "--plan",
+        "--auto-approve",
+        "false",
+        "--cwd",
+        "{workdir}",
+        "--data-dir",
+        "{run_state}",
+        "--timeout",
+        "120",
+        "{prompt}"
+      ],
+      "environment": {},
+      "output": "JSON events",
+      "guard": "Abort if interactive; prompt-only defaults YOLO; plan mode is not OS isolation",
+      "availability": "Docs only, not run",
+      "sources": [
+        "https://docs.cline.bot/cli/cli-reference",
+        "https://github.com/cline/cline/blob/main/apps/cli/README.md"
+      ],
+      "enabled_by_default": false,
+      "invocation_forbidden": false
+    },
+    {
+      "id": "codex",
+      "argv": [
+        "codex",
+        "--ask-for-approval",
+        "never",
+        "exec",
+        "--sandbox",
+        "read-only",
+        "--json",
+        "{prompt}"
+      ],
+      "environment": {},
+      "output": "JSONL",
+      "guard": "Disabled by user scope; a sandbox does not prevent subscription/API spend",
+      "availability": "Documentation only; invocation forbidden",
+      "sources": [
+        "https://learn.chatgpt.com/docs/cli/reference",
+        "https://learn.chatgpt.com/docs/non-interactive-mode",
+        "https://learn.chatgpt.com/docs/agent-approvals-security"
+      ],
+      "enabled_by_default": false,
+      "invocation_forbidden": true
+    },
+    {
+      "id": "opencode",
+      "argv": [
+        "opencode",
+        "run",
+        "--standalone",
+        "--format",
+        "json",
+        "--model",
+        "{model}",
+        "{prompt}"
+      ],
+      "environment": {},
+      "output": "JSON events",
+      "guard": "Use official native client only for native free models, disable permissions, no paid key/default; tool run not required to validate contract",
+      "availability": "Docs only, not run",
+      "sources": [
+        "https://opencode.ai/docs/cli",
+        "https://opencode.ai/docs/permissions",
+        "https://opencode.ai/docs/console/api/inference"
+      ],
+      "enabled_by_default": false,
+      "invocation_forbidden": false
+    }
+  ]
+}
