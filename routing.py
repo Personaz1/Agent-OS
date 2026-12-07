@@ -1,7 +1,7 @@
-"""Role-based cloud allocation with quota-aware eligibility. No permission decisions here."""
+"""Role-aware routing with bounded operational adaptation, not model-quality claims."""
+import math
 import time
 
-# Explicit preferences, not benchmark-proven rankings.
 ROLE_ORDER={
     "planner":("groq","kilo","gemini","openrouter"),
     "solution":("kilo","groq","openrouter","gemini"),
@@ -9,18 +9,44 @@ ROLE_ORDER={
     "alternatives":("openrouter","gemini","kilo","groq"),
     "reviewer":("groq","openrouter","kilo","gemini"),
 }
+MIN_OBSERVATIONS=3
 
 def eligible(p):
     return (p.get("enabled") and p.get("id") not in ("ollama","demo")
             and (p.get("cooldown_until") or 0)<=time.time()
             and all(v>0 for k,v in p.items() if k.startswith("remaining_rolling_")))
 
-def order(providers, role, avoid=()):
-    ready={p["id"] for p in providers if eligible(p)}
+def operational_score(p,role):
     preferences=ROLE_ORDER.get(role,ROLE_ORDER["planner"])
-    ranked=[p for p in preferences if p in ready]
-    ranked.extend(sorted(ready-set(ranked)))
-    return sorted(ranked,key=lambda p:p in avoid)
+    try:
+        index=preferences.index(p["id"])
+    except ValueError:
+        index=len(preferences)
+    prior=1-index*.12
+    h=p.get("health") or {}
+    n=max(0,int(h.get("calls") or 0))
+    successes=min(n,max(0,int(h.get("successes") or 0)))
+    # Preserve the role prior until sufficient observations exist.
+    if n<MIN_OBSERVATIONS:
+        return prior
+    reliability=(successes+2)/(n+3)
+    seconds=h.get("mean_seconds")
+    speed=1/(1+max(0,seconds)/20) if seconds is not None and math.isfinite(seconds) else .5
+    confidence=min(1,n/12)
+    # A low remaining quota is discouraged, not treated as provider billing data.
+    fractions=[]
+    for field,v in p.items():
+        if field.startswith("remaining_rolling_"):
+            cap=p.get(field.replace("remaining_","limit_"))
+            if cap and cap>0:
+                fractions.append(min(1,v/cap))
+    pressure=min(fractions,default=1)
+    return prior + confidence*(.9*(reliability-.67)+.25*(speed-.5)) - .18*(1-pressure)
+
+def order(providers, role, avoid=()):
+    ready=[p for p in providers if eligible(p)]
+    avoided=set(avoid)
+    return [p["id"] for p in sorted(ready,key=lambda p:(p["id"] in avoided,-operational_score(p,role),p["id"]))]
 
 def assign_workers(providers):
     assigned={}
