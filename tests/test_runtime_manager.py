@@ -41,9 +41,17 @@ class RuntimeTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 r.build_command("opencode","demo","test")
 
+    def test_hermes_isolated(self):
+        with patch.dict("os.environ",{"AGENT_OS_HERMES_IMAGE":"sha256:"+"b"*64}):
+            cmd=r.build_command("hermes","demo","test")
+            self.assertEqual(cmd[-1],"hermes")
+            self.assertEqual(cmd[cmd.index("--network")+1],"none")
+            self.assertEqual(cmd[cmd.index("--user")+1],"1000:1000")
+            self.assertNotIn(".hermes"," ".join(cmd))
+
     def test_unimplemented(self):
         with self.assertRaises(ValueError):
-            r.build_command("hermes","demo","test")
+            r.build_command("goose","demo","test")
 
 if __name__=="__main__":
     unittest.main()
