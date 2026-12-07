@@ -182,6 +182,8 @@ def reserve_external():
         daily,minute=remaining(c,now)
         if not daily or not minute:
             return False
+        if not routing.reserve_attempt():
+            return False
         c.execute("DELETE FROM attempts WHERE at<?",(now-86400,))
         c.execute("INSERT INTO attempts(pool,at) VALUES('openrouter',?)",(now,))
         return True
@@ -203,6 +205,8 @@ def reserve_kilo():
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
         if c.execute("SELECT 1 FROM cooldowns WHERE pool='kilo' AND until>?",(now,)).fetchone() or not kilo_remaining(c,now):
+            return False
+        if not routing.reserve_attempt():
             return False
         c.execute("DELETE FROM attempts WHERE at<?",(now-86400,))
         c.execute("INSERT INTO attempts(pool,at) VALUES('kilo',?)",(now,))
@@ -251,6 +255,8 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False, only=None)
         raise ValueError("Unknown provider")
     if demo_mode.enabled():
         return "demo",demo_mode.respond(messages[0]["content"],messages[-1]["content"])
+    if cloud_messages is not None and not routing.can_start():
+        raise RuntimeError("Task attempt budget or admission deadline exhausted")
     if prefer_cloud and cloud_messages is not None and only is None:
         errors=[]
         for candidate in routing.failover_order(providers()):
@@ -298,6 +304,7 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False, only=None)
                 with observe_provider("kilo"):
                     if not free_providers.kilo_catalog_eligible(client):
                         raise RuntimeError("Pinned free Kilo model not currently verified")
+                    routing.check_time()
                     read_timeout=45.0
                     progress("Kilo: request sent; waiting for response ("+str(int(read_timeout))+"s read timeout)")
                     r=client.post(KILO_URL,timeout=httpx.Timeout(read_timeout,connect=6.0),
@@ -333,6 +340,7 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False, only=None)
         try:
             with observe_provider("openrouter"):
                 progress("OpenRouter: request sent; waiting for response")
+                routing.check_time()
                 r=client.post("https://openrouter.ai/api/v1/chat/completions",
                     headers={"Authorization":"Bearer "+os.environ["OPENROUTER_API_KEY"]},
                     json={"model":FREE_MODEL,"messages":messages,"max_tokens":2048,
@@ -362,6 +370,8 @@ def work_once():
     if not job:
         return False
     token=CURRENT_JOB.set(job["id"])
+    budget=routing.AttemptBudget(*routing.BUDGETS[job["engine"]]) if job["external"] and job["engine"] in routing.BUDGETS else None
+    budget_token=routing.CURRENT_BUDGET.set(budget)
     try:
         progress("Worker: task claimed")
         if demo_mode.enabled() and (job["engine"]!="analysis" or job["external"]):
@@ -394,13 +404,18 @@ def work_once():
                 raise RuntimeError("Coding runtime requires explicit owner authorization")
             provider=job["engine"]
             output=runtime_manager.run(provider,job["project"],job["prompt"])
+        if budget is not None:
+            progress("Worker: cloud reservations %d/%d"%budget.snapshot())
         progress("Worker: result ready for review")
         finish(job["id"],provider,output)
     except Exception as exc:
         # Never persist raw transport exception (may contain sensitive input).
+        if budget is not None:
+            progress("Worker: cloud reservations %d/%d"%budget.snapshot())
         progress("Worker: task failed")
         finish(job["id"],error=str(exc) if type(exc) is RuntimeError else "Worker error")
     finally:
+        routing.CURRENT_BUDGET.reset(budget_token)
         CURRENT_JOB.reset(token)
     return True
 
