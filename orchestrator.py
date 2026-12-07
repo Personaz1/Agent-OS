@@ -207,10 +207,10 @@ def providers():
         kilo_row=c.execute("SELECT until FROM cooldowns WHERE pool='kilo'").fetchone()
     registry=[{"id":"ollama","model":LOCAL_MODEL,"enabled":True,"mode":"local"},
             {"id":"openrouter","model":FREE_MODEL,"enabled":external_enabled(),
-             "remaining_rolling_24h":daily,"remaining_rolling_minute":minute,
+             "remaining_rolling_24h":daily,"remaining_rolling_minute":minute,"limit_rolling_24h":DAILY_LIMIT,"limit_rolling_minute":MINUTE_LIMIT,
              "cooldown_until":row[0] if row else None,"mode":"owner opt-in; zero-budget key required"},
             {"id":"kilo","model":KILO_MODEL,"enabled":kilo_enabled(),
-             "remaining_rolling_hour":kilo_left,"cooldown_until":kilo_row[0] if kilo_row else None,
+             "remaining_rolling_hour":kilo_left,"limit_rolling_hour":KILO_HOURLY_LIMIT,"cooldown_until":kilo_row[0] if kilo_row else None,
              "mode":"owner opt-in; anonymous free only"}] + free_providers.status(sys.modules[__name__])
     return [{**p,"health":provider_health(p["id"])} for p in registry]
 
