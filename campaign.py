@@ -58,6 +58,10 @@ def current_binding():
     return snapshot_digest(source),image,runtime_manager.runner_model("hermes")
 
 def preview(q,proposal_id):
+    raise ValueError("External runtime campaigns have been retired")
+
+# Historical implementation retained for archival review only.
+def _historical_preview(q,proposal_id):
     if demo_mode.enabled():
         raise ValueError("Campaigns are disabled in demo")
     init(q)
