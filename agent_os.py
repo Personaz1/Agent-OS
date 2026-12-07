@@ -11,7 +11,6 @@ import runtime_manager
 import evolution
 import demo_mode
 import identity
-import campaign
 import experience
 import procedural_memory
 import skill_discovery
@@ -271,28 +270,10 @@ def retry_job(job_id: int):
         raise HTTPException(409,"Only failed text tasks may be retried")
     return {"ok":True}
 
-class CampaignApproval(BaseModel):
-    snapshot_sha: str
-    image: str
-    model: str
-
-@app.get("/api/evolution/campaigns")
-def list_campaigns():
-    return {"campaigns":campaign.status(queue)}
-
 @app.get("/api/evolution/{proposal_id}/preview")
-def preview_campaign(proposal_id: int):
-    try:
-        return campaign.preview(queue,proposal_id)
-    except ValueError as exc:
-        raise HTTPException(422,str(exc))
-
 @app.post("/api/evolution/{proposal_id}/approve")
-def approve_campaign(proposal_id: int,item: CampaignApproval):
-    try:
-        return {"id":campaign.approve(queue,proposal_id,item.snapshot_sha,item.image,item.model)}
-    except ValueError as exc:
-        raise HTTPException(422,str(exc))
+def retired_campaign(proposal_id: int):
+    raise HTTPException(410,"External runtime campaigns are disabled")
 
 @app.post("/api/evolution/propose")
 def propose_improvement():
