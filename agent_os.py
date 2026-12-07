@@ -16,6 +16,7 @@ import experience
 import procedural_memory
 import skill_discovery
 import skill_evaluation
+import skill_statistics
 import agent_mailbox
 import asyncio
 from starlette.concurrency import run_in_threadpool
@@ -77,7 +78,7 @@ def dashboard():
 @app.get("/api/state")
 def state():
     with db() as c:
-        return {"demo":demo_mode.enabled(),"mailbox":agent_mailbox.status(),"providers":queue.providers(),"jobs":queue.jobs(),"runners":runtime_manager.registry(),"evolution":evolution.status(),"reviews":experience.recent(queue),"skills":procedural_memory.library(queue),"skill_candidates":skill_discovery.discover(queue),"skill_evaluations":skill_evaluation.recent(queue),"inbox":[dict(r) for r in c.execute("SELECT * FROM inbox ORDER BY id DESC LIMIT 100")],"contacts":[dict(r) for r in c.execute("SELECT * FROM contacts")]}
+        return {"demo":demo_mode.enabled(),"mailbox":agent_mailbox.status(),"providers":queue.providers(),"jobs":queue.jobs(),"runners":runtime_manager.registry(),"evolution":evolution.status(),"reviews":experience.recent(queue),"skills":procedural_memory.library(queue),"skill_candidates":skill_discovery.discover(queue),"skill_evaluations":skill_evaluation.recent(queue),"skill_statistics":skill_statistics.report(queue),"inbox":[dict(r) for r in c.execute("SELECT * FROM inbox ORDER BY id DESC LIMIT 100")],"contacts":[dict(r) for r in c.execute("SELECT * FROM contacts")]}
 
 @app.post("/api/contacts")
 def contact(item: Contact):
