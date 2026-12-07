@@ -38,3 +38,13 @@ References:
 ## Independent candidate review, first scope
 
 Campaigns are currently limited to editing existing README.md and ordinary Markdown files under docs/. The host treats Hermes stdout as an untrusted submitted candidate, not an attestation of what actually happened in the container. A strict unified diff reconstructor checks allowed paths, exact baseline context, hunk positions, file count and size, rejects missing/ambiguous markers, renames, additions, deletions and symlinks, and reports before/after SHA256 for each reconstructed file. The approved snapshot binding is checked before and after review. Blocked candidates remain visible but are marked failed. Nothing is written or executed by the review step. This supersedes the earlier unrestricted review-only campaign output; protected files are excluded by a deterministic host gate. It does not evaluate factual correctness, build the runtime, establish actual container worktree provenance, or run candidate tests. Independent sandboxed code tests, immutable snapshot storage and deployment approval remain future work.
+
+
+## Runtime acceptance test
+
+After building the revised image and setting its immutable local ID as above:
+
+    .venv/bin/python hermes_smoke.py
+    .venv/bin/python hermes_smoke.py --run
+
+The first command is read-only preflight (local Docker daemon, pinned image, model manifests). The second requires explicit execution and creates a random challenge in a temporary synthetic snapshot. It uses the real Hermes CLI with a local model and no network. The runner holds its disposable tmpfs briefly after the turn; the host independently reads the fixed README path using a bounded docker exec command, compares exact bytes and verifies the baseline is unchanged. The container is removed afterward. No real project is used. A PASS confirms the observed file edit, not general agent quality or isolation against a malicious Docker image. The test does not download anything, copy credentials, or connect to the existing Hermes gateway. The image must be rebuilt after changes to hermes-runner.sh; using the old image will fail readback. The upstream CLI's current gateway-backed one-shot contract, including --safe-mode, --ignore-rules and explicit --in, is documented at https://hermes-agent.nousresearch.com/docs/reference/cli-commands. Compatibility in the restricted Docker image remains unverified until the real test runs.
