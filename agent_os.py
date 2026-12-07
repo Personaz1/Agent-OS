@@ -156,7 +156,7 @@ class JobRequest(BaseModel):
 @app.post("/api/jobs")
 def submit_job(item: JobRequest):
     if not demo_mode.enabled() and not queue.local_enabled():
-        if item.engine not in ("analysis","supervisor") or not item.external:
+        if item.engine not in ("analysis","supervisor","research") or not item.external:
             raise HTTPException(422,"Only explicitly authorized cloud text tasks are available")
         if not any(p["enabled"] for p in queue.providers()):
             raise HTTPException(503,"No configured free cloud provider available")
