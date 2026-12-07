@@ -48,3 +48,18 @@ After building the revised image and setting its immutable local ID as above:
     .venv/bin/python hermes_smoke.py --run
 
 The first command is read-only preflight (local Docker daemon, pinned image, model manifests). The second requires explicit execution and creates a random challenge in a temporary synthetic snapshot. It uses the real Hermes CLI with a local model and no network. The runner holds its disposable tmpfs briefly after the turn; the host independently reads the fixed README path using a bounded docker exec command, compares exact bytes and verifies the baseline is unchanged. The container is removed afterward. No real project is used. A PASS confirms the observed file edit, not general agent quality or isolation against a malicious Docker image. The test does not download anything, copy credentials, or connect to the existing Hermes gateway. The image must be rebuilt after changes to hermes-runner.sh; using the old image will fail readback. The upstream CLI's current gateway-backed one-shot contract, including --safe-mode, --ignore-rules and explicit --in, is documented at https://hermes-agent.nousresearch.com/docs/reference/cli-commands. Compatibility in the restricted Docker image remains unverified until the real test runs.
+
+
+## Repeatable local setup
+
+The owner can now prepare a persistent Hermes binding using already-present official Docker images and a selected, already-downloaded Ollama model. Inspect available local image digests and choose trusted references, not mutable tags:
+
+    docker image ls --digests
+    ollama list
+
+With explicit digest-pinned official references and a verified local model tag:
+
+    .venv/bin/python hermes_setup.py --hermes-image "$HERMES_IMAGE" --ollama-image "$OLLAMA_IMAGE" --source "$HOME/.ollama/models" --model qwen2.5-coder:3b
+    .venv/bin/python hermes_smoke.py --run
+
+Substitute the actual installed model and source directory. The setup checks local images, builds with network disabled for build steps, copies only the model's manifest and referenced blobs with SHA256 verification, and stores the resulting image ID and model name in ~/.agent-os/hermes-runtime.json (mode 0600). It does not import the existing Hermes configuration, install Docker, intentionally download images or models, overwrite mismatching blobs, or use a paid API. BuildKit resolution of base-image metadata depends on the local Docker installation. Environment variables still override the saved runtime selection. Model copies require sufficient free disk space. The utility supports standard Ollama library model:tag manifests. An actual macOS build and real file-edit smoke test remain necessary.
