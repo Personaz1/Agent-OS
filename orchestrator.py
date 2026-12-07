@@ -322,6 +322,11 @@ def work_once():
             raise RuntimeError("Demo mode blocks external and coding jobs")
         if job["engine"] in ("analysis","supervisor"):
             import experience
+            import procedural_memory
+            skills=procedural_memory.context(sys.modules[__name__],job)
+            if skills:
+                job={**job,"prompt":job["prompt"]+skills}
+                progress("Worker: loaded project-local approved skills")
             lessons=experience.context(sys.modules[__name__],job)
             if lessons:
                 job={**job,"prompt":job["prompt"]+lessons}
