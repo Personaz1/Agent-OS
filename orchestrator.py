@@ -9,6 +9,8 @@ import httpx
 import runtime_manager
 import demo_mode
 import supervisor
+import free_providers
+import sys
 
 STATE = Path(os.environ.get("AGENT_OS_STATE", "~/.agent-os")).expanduser()
 STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -80,7 +82,7 @@ def claim():
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
         # No automatic replay of interrupted jobs.
-        c.execute("UPDATE jobs SET state='failed',finished=?,error='Worker interrupted; resubmit explicitly' WHERE state='running' AND started<?",(time.time(),time.time()-1200))
+        c.execute("UPDATE jobs SET state='failed',finished=?,error='Worker interrupted; resubmit explicitly' WHERE state='running' AND COALESCE(updated,started)<?",(time.time(),time.time()-1200))
         row=c.execute("SELECT * FROM jobs WHERE state='queued' ORDER BY id LIMIT 1").fetchone()
         if row:
             c.execute("UPDATE jobs SET state='running',started=? WHERE id=?",(time.time(),row["id"]))
@@ -169,7 +171,7 @@ def providers():
              "cooldown_until":row[0] if row else None,"mode":"owner opt-in; zero-budget key required"},
             {"id":"kilo","model":KILO_MODEL,"enabled":kilo_enabled(),
              "remaining_rolling_hour":kilo_left,"cooldown_until":kilo_row[0] if kilo_row else None,
-             "mode":"owner opt-in; anonymous free only"}]
+             "mode":"owner opt-in; anonymous free only"}] + free_providers.status(sys.modules[__name__])
 
 def external_enabled():
     return os.environ.get("AGENT_OS_OPENROUTER_ENABLE")=="1" and bool(os.environ.get("OPENROUTER_API_KEY"))
@@ -224,6 +226,15 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False):
                 progress(errors[-1])
         elif kilo_enabled():
             errors.append("Kilo: quota or cooldown")
+        for name in free_providers.SPECS:
+            if not free_providers.enabled(name):
+                continue
+            try:
+                return free_providers.request(sys.modules[__name__],client,name,messages)
+            except (httpx.HTTPError,ValueError,KeyError,IndexError,TypeError,RuntimeError) as exc:
+                label=str(exc) if type(exc) is RuntimeError else failure_label(exc)
+                errors.append(name+": "+label)
+                progress(errors[-1])
         if not (external_enabled() and reserve_external()):
             raise RuntimeError("; ".join(errors+["No other eligible free provider available"]))
         try:
