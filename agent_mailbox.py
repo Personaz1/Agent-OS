@@ -22,7 +22,13 @@ def mode():
         return "private"
     return "disabled"
 
-def import_issue(repo, issue, public=False):
+def init_bindings(c):
+    c.execute("""CREATE TABLE IF NOT EXISTS mailbox_bindings(
+        job_id INTEGER PRIMARY KEY, repo_id INTEGER NOT NULL, issue_id INTEGER NOT NULL,
+        repo TEXT NOT NULL, number INTEGER NOT NULL, author INTEGER NOT NULL)""")
+
+
+def import_issue(repo, issue, public=False, metadata=None):
     if demo_mode.enabled():
         return None
     if public:
@@ -33,6 +39,8 @@ def import_issue(repo, issue, public=False):
         if mode()!="private" or repo!=os.environ.get("AGENT_OS_MAILBOX_REPO"):
             return None
         author=int(os.environ["AGENT_OS_MAILBOX_AUTHOR_ID"])
+        if not metadata or metadata.get("private") is not True or metadata.get("full_name","").lower()!=repo.lower() or type(metadata.get("id")) is not int or type(issue.get("id")) is not int:
+            return None
     if issue.get("state")!="open" or issue.get("pull_request") or issue.get("user",{}).get("id")!=author:
         return None
     title=issue.get("title") or ""
@@ -47,11 +55,15 @@ def import_issue(repo, issue, public=False):
         if c.execute("SELECT 1 FROM jobs WHERE source=?",(source,)).fetchone():
             return None
         # Public test exact text is nonconfidential. Private tasks stay local.
-        return c.execute("INSERT INTO jobs(project,prompt,source,external,created,engine) VALUES(?,?,?,?,strftime('%s','now'),'analysis')",
+        job=c.execute("INSERT INTO jobs(project,prompt,source,external,created,engine) VALUES(?,?,?,?,strftime('%s','now'),'analysis')",
                          ("Agent-OS",title+"\n"+body,source,int(public))).lastrowid
+        if not public:
+            init_bindings(c)
+            c.execute("INSERT INTO mailbox_bindings VALUES(?,?,?,?,?,?)",(job,metadata["id"],issue["id"],repo,number,author))
+        return job
 
 def gh_json(endpoint):
-    p=subprocess.run(["gh","api","--method","GET",endpoint],stdin=subprocess.DEVNULL,
+    p=subprocess.run(["gh","api","--hostname","github.com","--method","GET",endpoint],stdin=subprocess.DEVNULL,
                      capture_output=True,text=True,timeout=20,check=True)
     return json.loads(p.stdout)
 
@@ -75,7 +87,7 @@ def poll():
     issues=gh_json("repos/"+repo+"/issues?state=open&per_page=100&sort=created&direction=desc")
     jobs=[]
     for issue in reversed(issues):
-        job=import_issue(repo,issue)
+        job=import_issue(repo,issue,metadata=metadata)
         if job:
             jobs.append(job)
     return jobs
