@@ -267,8 +267,9 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False, only=None)
             try:
                 # Intentionally anonymous: never send Kilo credentials or select paid models.
                 with observe_provider("kilo"):
-                    progress("Kilo: request sent; waiting for response (read timeout 120s)")
-                    r=client.post(KILO_URL,timeout=httpx.Timeout(120.0,connect=6.0),
+                    read_timeout=45.0 if free_providers.enabled("ovh") or free_providers.enabled("horde") else 120.0
+                    progress("Kilo: request sent; waiting for response ("+str(int(read_timeout))+"s read timeout)")
+                    r=client.post(KILO_URL,timeout=httpx.Timeout(read_timeout,connect=6.0),
                         json={"model":KILO_MODEL,"messages":messages,"max_tokens":2048})
                     if r.status_code in (402,429):
                         with db() as c:
