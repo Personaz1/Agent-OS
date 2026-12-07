@@ -19,6 +19,9 @@ def init(q):
             skill_id INTEGER NOT NULL, version INTEGER NOT NULL,
             review_job INTEGER NOT NULL, evidence_sha TEXT NOT NULL,
             body TEXT NOT NULL, created REAL NOT NULL, PRIMARY KEY(skill_id,version));
+        CREATE TABLE IF NOT EXISTS procedural_evidence(
+            skill_id INTEGER NOT NULL, version INTEGER NOT NULL, review_job INTEGER NOT NULL,
+            evidence_sha TEXT NOT NULL, PRIMARY KEY(skill_id,version,review_job));
         """)
 
 def evidence(row):
@@ -26,7 +29,13 @@ def evidence(row):
 
 def valid(c,row,project):
     source=c.execute("SELECT * FROM outcome_reviews WHERE job_id=? AND project=?",(row["review_job"],project)).fetchone()
-    return bool(source and evidence(source)==row["evidence_sha"])
+    if not source or evidence(source)!=row["evidence_sha"]:
+        return False
+    for proof in c.execute("SELECT review_job,evidence_sha FROM procedural_evidence WHERE skill_id=? AND version=?",(row["skill_id"],row["version"])).fetchall():
+        other=c.execute("SELECT * FROM outcome_reviews WHERE job_id=? AND project=?",(proof["review_job"],project)).fetchone()
+        if not other or evidence(other)!=proof["evidence_sha"]:
+            return False
+    return True
 
 def promote(q,job_id,name):
     if demo_mode.enabled():
@@ -90,7 +99,7 @@ def context(q,job):
             WHERE s.project=? ORDER BY v.created DESC LIMIT 30""",(job["project"],)).fetchall()
         selected=[]
         for row in rows:
-            if row["review_job"]==job["id"] or not valid(c,row,job["project"]):
+            if row["review_job"]==job["id"] or c.execute("SELECT 1 FROM procedural_evidence WHERE skill_id=? AND version=? AND review_job=?",(row["skill_id"],row["version"],job["id"])).fetchone() or not valid(c,row,job["project"]):
                 continue
             item={"name":row["name"],"version":row["version"],"procedure":row["body"]}
             if len(json.dumps(selected+[item],ensure_ascii=False))>3000:
