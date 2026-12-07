@@ -1,8 +1,11 @@
 """Public catalog diagnostics; opt-in anonymous Kilo completion. No credential lookup."""
 import argparse
 import datetime
+from email.utils import parsedate_to_datetime
+import re
 import json
 import time
+import http.client
 import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
@@ -21,17 +24,32 @@ class DenyRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
         return None
 
+def retry_after_seconds(header, now):
+    if not isinstance(header, str):
+        return None
+    header = header.strip()
+    if re.fullmatch(r"[0-9]{1,10}", header):
+        return int(header)
+    try:
+        retry_time = parsedate_to_datetime(header)
+        if retry_time.tzinfo is None:
+            return None
+        return max(0, int((retry_time - now).total_seconds()))
+    except (ValueError, TypeError, OverflowError):
+        return None
+
 def request(url, data=None):
     if urlsplit(url).scheme != "https" or url not in {*CATALOGS.values(), KILO_CHAT, POLLI_CHAT, POLLI_MODELS}:
         raise ValueError("unapproved endpoint")
     start = time.monotonic()
-    now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+    now = datetime.datetime.now(datetime.timezone.utc)
     req = urllib.request.Request(
         url, data=None if data is None else json.dumps(data).encode(),
         headers={"Accept": "application/json", "Content-Type": "application/json",
                  "User-Agent": "Agent-OS-public-research/1"},
     )
     opener = urllib.request.build_opener(DenyRedirect())
+    status, retry, payload, body_state = None, None, {}, "not_read"
     try:
         try:
             res = opener.open(req, timeout=16)
@@ -39,16 +57,25 @@ def request(url, data=None):
             res = error
         with res:
             status = res.status
-            retry = res.headers.get("Retry-After")
+            retry = retry_after_seconds(res.headers.get("Retry-After"), now)
             raw = res.read(4_000_001)
-        payload = json.loads(raw) if len(raw) <= 4_000_000 else {}
-        if not isinstance(payload, (dict, list)):
-            payload = {}
-    except (OSError, ValueError):
-        status, retry, payload = None, None, {}
-    obs = {"endpoint": url, "checked_at": now, "http": status,
+        if len(raw) > 4_000_000:
+            body_state = "over_limit"
+        elif not raw.strip():
+            body_state = "empty"
+        else:
+            decoded = json.loads(raw)
+            if isinstance(decoded, (dict, list)):
+                payload, body_state = decoded, "json"
+            else:
+                body_state = "unexpected_json_type"
+    except (OSError, EOFError, http.client.HTTPException):
+        body_state = "io_error"
+    except (ValueError, RecursionError):
+        body_state = "invalid_json"
+    obs = {"endpoint": url, "checked_at": now.isoformat(timespec="seconds"), "http": status,
            "elapsed_ms": round((time.monotonic() - start) * 1000),
-           "retry_after_s": int(retry) if retry and retry.isdecimal() else None}
+           "retry_after_s": retry, "body_state": body_state}
     return obs, payload
 
 def kilo_free(model):
@@ -61,9 +88,9 @@ def kilo_free(model):
 def catalog(provider):
     obs, payload = request(CATALOGS[provider])
     payload = payload if isinstance(payload, dict) else {}
-    rows = [m for m in payload.get("data", []) if isinstance(m, dict)]
-    if obs["http"] != 200:
+    if obs["http"] != 200 or not isinstance(payload.get("data"), list):
         return obs, []
+    rows = [m for m in payload["data"] if isinstance(m, dict)]
     if provider == "kilo":
         free = [m for m in rows if kilo_free(m)]
     elif provider == "openrouter":
