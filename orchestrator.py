@@ -204,6 +204,9 @@ def reserve_kilo():
         c.execute("INSERT INTO attempts(pool,at) VALUES('kilo',?)",(now,))
         return True
 
+def local_enabled():
+    return os.environ.get("AGENT_OS_LOCAL_ENABLE")=="1"
+
 def providers():
     if demo_mode.enabled():
         return [{"id":"demo","model":"deterministic fixture","enabled":True,"mode":"offline; not AI"}]
@@ -213,7 +216,7 @@ def providers():
         row=c.execute("SELECT until FROM cooldowns WHERE pool='openrouter'").fetchone()
         kilo_left=kilo_remaining(c,time.time())
         kilo_row=c.execute("SELECT until FROM cooldowns WHERE pool='kilo'").fetchone()
-    registry=[{"id":"ollama","model":LOCAL_MODEL,"enabled":True,"mode":"local"},
+    registry=([{"id":"ollama","model":LOCAL_MODEL,"enabled":True,"mode":"local"}] if local_enabled() else []) + [
             {"id":"openrouter","model":FREE_MODEL,"enabled":external_enabled(),
              "remaining_rolling_24h":daily,"remaining_rolling_minute":minute,"limit_rolling_24h":DAILY_LIMIT,"limit_rolling_minute":MINUTE_LIMIT,
              "cooldown_until":row[0] if row else None,"mode":"owner opt-in; zero-budget key required"},
@@ -252,6 +255,10 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False, only=None)
             except RuntimeError as exc:
                 errors.append(candidate+": "+str(exc).split(";")[0][:160])
         raise RuntimeError("; ".join(errors+["No other eligible free provider available"]))
+    if not prefer_cloud and not local_enabled():
+        if only=="ollama" or cloud_messages is None:
+            raise RuntimeError("Local inference disabled; explicitly authorize a free cloud provider for nonconfidential text")
+        return route_messages(messages,cloud_messages,True,only=only)
     # Local first unless the owner explicitly selects the cloud route. Only owner-submitted, explicitly opt-in text may leave host.
     errors=[]
     with httpx.Client(timeout=httpx.Timeout(45.0,connect=6.0),trust_env=False,follow_redirects=False) as client:
