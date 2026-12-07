@@ -15,6 +15,7 @@ import campaign
 import experience
 import procedural_memory
 import skill_discovery
+import skill_evaluation
 import agent_mailbox
 import asyncio
 from starlette.concurrency import run_in_threadpool
@@ -76,7 +77,7 @@ def dashboard():
 @app.get("/api/state")
 def state():
     with db() as c:
-        return {"demo":demo_mode.enabled(),"mailbox":agent_mailbox.status(),"providers":queue.providers(),"jobs":queue.jobs(),"runners":runtime_manager.registry(),"evolution":evolution.status(),"reviews":experience.recent(queue),"skills":procedural_memory.library(queue),"skill_candidates":skill_discovery.discover(queue),"inbox":[dict(r) for r in c.execute("SELECT * FROM inbox ORDER BY id DESC LIMIT 100")],"contacts":[dict(r) for r in c.execute("SELECT * FROM contacts")]}
+        return {"demo":demo_mode.enabled(),"mailbox":agent_mailbox.status(),"providers":queue.providers(),"jobs":queue.jobs(),"runners":runtime_manager.registry(),"evolution":evolution.status(),"reviews":experience.recent(queue),"skills":procedural_memory.library(queue),"skill_candidates":skill_discovery.discover(queue),"skill_evaluations":skill_evaluation.recent(queue),"inbox":[dict(r) for r in c.execute("SELECT * FROM inbox ORDER BY id DESC LIMIT 100")],"contacts":[dict(r) for r in c.execute("SELECT * FROM contacts")]}
 
 @app.post("/api/contacts")
 def contact(item: Contact):
@@ -203,6 +204,18 @@ def promote_skill(job_id: int,item: SkillPromotion):
 def approve_skill_candidate(candidate_id: str,item: SkillPromotion):
     try:
         return skill_discovery.approve(queue,candidate_id,item.name)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc))
+
+class SkillEvaluation(BaseModel):
+    version: int = Field(ge=1)
+    task: str = Field(min_length=1,max_length=6000)
+    expected: str = Field(min_length=1,max_length=2000)
+
+@app.post("/api/skills/{skill_id}/evaluate")
+def evaluate_skill(skill_id: int,item: SkillEvaluation):
+    try:
+        return {"id":skill_evaluation.submit(queue,skill_id,item.version,item.task,item.expected)}
     except ValueError as exc:
         raise HTTPException(422,str(exc))
 
