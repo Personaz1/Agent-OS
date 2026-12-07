@@ -20,6 +20,7 @@ import skill_lifecycle
 import agent_mailbox
 import mailbox_return
 from research_digest import TOPICS
+import research_view
 import asyncio
 from starlette.concurrency import run_in_threadpool
 
@@ -80,7 +81,7 @@ def dashboard():
 @app.get("/api/state")
 def state():
     with db() as c:
-        return {"demo":demo_mode.enabled(),"research":{"topics":list(TOPICS),"available":not demo_mode.enabled() and queue.kilo_enabled() and (queue.STATE/"research.sqlite").is_file()},"mailbox":agent_mailbox.status(),"mailbox_return":mailbox_return.status(),"providers":queue.providers(),"jobs":queue.jobs(),"runners":runtime_manager.registry(),"evolution":evolution.status(),"reviews":experience.recent(queue),"skills":procedural_memory.library(queue),"skill_candidates":skill_discovery.discover(queue),"skill_evaluations":skill_evaluation.recent(queue),"skill_statistics":skill_statistics.report(queue),"skill_recommendations":skill_lifecycle.report(queue),"skill_decisions":skill_lifecycle.history(queue),"inbox":[dict(r) for r in c.execute("SELECT * FROM inbox ORDER BY id DESC LIMIT 100")],"contacts":[dict(r) for r in c.execute("SELECT * FROM contacts")]}
+        return {"demo":demo_mode.enabled(),"research":{"digest":research_view.latest(ROOT),"topics":list(TOPICS),"available":not demo_mode.enabled() and queue.kilo_enabled() and (queue.STATE/"research.sqlite").is_file()},"mailbox":agent_mailbox.status(),"mailbox_return":mailbox_return.status(),"providers":queue.providers(),"jobs":queue.jobs(),"runners":runtime_manager.registry(),"evolution":evolution.status(),"reviews":experience.recent(queue),"skills":procedural_memory.library(queue),"skill_candidates":skill_discovery.discover(queue),"skill_evaluations":skill_evaluation.recent(queue),"skill_statistics":skill_statistics.report(queue),"skill_recommendations":skill_lifecycle.report(queue),"skill_decisions":skill_lifecycle.history(queue),"inbox":[dict(r) for r in c.execute("SELECT * FROM inbox ORDER BY id DESC LIMIT 100")],"contacts":[dict(r) for r in c.execute("SELECT * FROM contacts")]}
 
 @app.post("/api/contacts")
 def contact(item: Contact):
