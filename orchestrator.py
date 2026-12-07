@@ -398,12 +398,14 @@ if __name__=="__main__":
     else:
         import evolution
         import agent_mailbox
+        import mailbox_return
         next_mailbox_check=0
         next_evolution_check=0
         while True:
             if time.monotonic()>=next_mailbox_check:
                 try:
                     agent_mailbox.poll()
+                    mailbox_return.auto_publish_pending()
                     if agent_mailbox.publish_test_receipt():
                         print("Mailbox: public test receipt published",flush=True)
                 except Exception:
@@ -412,5 +414,10 @@ if __name__=="__main__":
             if time.monotonic()>=next_evolution_check:
                 evolution.schedule()
                 next_evolution_check=time.monotonic()+60
-            if not work_once():
+            if work_once():
+                try:
+                    mailbox_return.auto_publish_pending()
+                except Exception:
+                    print("Mailbox: automatic delivery deferred",flush=True)
+            else:
                 time.sleep(2)
