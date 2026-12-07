@@ -10,7 +10,6 @@ import runtime_manager
 import demo_mode
 import supervisor
 import free_providers
-import routing
 import sys
 
 STATE = Path(os.environ.get("AGENT_OS_STATE", "~/.agent-os")).expanduser()
@@ -193,12 +192,12 @@ def kilo_remaining(c,now):
     used=c.execute("SELECT count(*) FROM attempts WHERE pool='kilo' AND at>?",(now-3600,)).fetchone()[0]
     return max(0,KILO_HOURLY_LIMIT-used)
 
-def reserve_kilo(route="kilo"):
+def reserve_kilo():
     init()
     now=time.time()
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
-        if route not in ("kilo", *free_providers.KILO_MODELS) or c.execute("SELECT 1 FROM cooldowns WHERE pool IN (?,'kilo-shared') AND until>?",(route,now)).fetchone() or not kilo_remaining(c,now):
+        if c.execute("SELECT 1 FROM cooldowns WHERE pool='kilo' AND until>?",(now,)).fetchone() or not kilo_remaining(c,now):
             return False
         c.execute("DELETE FROM attempts WHERE at<?",(now-86400,))
         c.execute("INSERT INTO attempts(pool,at) VALUES('kilo',?)",(now,))
@@ -212,12 +211,12 @@ def providers():
         daily,minute=remaining(c,time.time())
         row=c.execute("SELECT until FROM cooldowns WHERE pool='openrouter'").fetchone()
         kilo_left=kilo_remaining(c,time.time())
-        kilo_row=c.execute("SELECT MAX(until) FROM cooldowns WHERE pool IN ('kilo','kilo-shared')").fetchone()
+        kilo_row=c.execute("SELECT until FROM cooldowns WHERE pool='kilo'").fetchone()
     registry=[{"id":"ollama","model":LOCAL_MODEL,"enabled":True,"mode":"local"},
             {"id":"openrouter","model":FREE_MODEL,"enabled":external_enabled(),
              "remaining_rolling_24h":daily,"remaining_rolling_minute":minute,"limit_rolling_24h":DAILY_LIMIT,"limit_rolling_minute":MINUTE_LIMIT,
              "cooldown_until":row[0] if row else None,"mode":"owner opt-in; zero-budget key required"},
-            {"id":"kilo","group":"kilo","model":KILO_MODEL,"enabled":kilo_enabled(),
+            {"id":"kilo","model":KILO_MODEL,"enabled":kilo_enabled(),
              "remaining_rolling_hour":kilo_left,"limit_rolling_hour":KILO_HOURLY_LIMIT,"cooldown_until":kilo_row[0] if kilo_row else None,
              "mode":"owner opt-in; anonymous free only"}] + free_providers.status(sys.modules[__name__])
     return [{**p,"health":provider_health(p["id"])} for p in registry]
@@ -237,8 +236,6 @@ def run_job(job):
             raise RuntimeError("Mailbox cloud authorization could not be verified") from None
         if not allowed_cloud:
             raise RuntimeError("Mailbox cloud mode disabled or binding changed")
-        if allowed_cloud and job["prompt"]==agent_mailbox.PROBE_PROMPT:
-            return "provider-probe",free_providers.probe(sys.modules[__name__])
     return route_messages(messages, messages if allowed_cloud else None, allowed_cloud)
 
 def route_messages(messages, cloud_messages=None, prefer_cloud=False, only=None):
@@ -246,15 +243,6 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False, only=None)
         raise ValueError("Unknown provider")
     if demo_mode.enabled():
         return "demo",demo_mode.respond(messages[0]["content"],messages[-1]["content"])
-    if prefer_cloud and cloud_messages is not None and only is None and os.environ.get("AGENT_OS_ANONYMOUS_ENABLE")=="1":
-        errors=[]
-        candidates=routing.failover_order(providers())
-        for candidate in candidates:
-            try:
-                return route_messages(messages,cloud_messages,True,only=candidate)
-            except RuntimeError as exc:
-                errors.append(candidate+": "+str(exc).split(";")[0][:160])
-        raise RuntimeError("; ".join(errors+["No other eligible free provider available"]))
     # Local first unless the owner explicitly selects the cloud route. Only owner-submitted, explicitly opt-in text may leave host.
     errors=[]
     with httpx.Client(timeout=httpx.Timeout(45.0,connect=6.0),trust_env=False,follow_redirects=False) as client:
@@ -288,8 +276,6 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False, only=None)
                     if r.status_code in (402,429):
                         with db() as c:
                             c.execute("INSERT INTO cooldowns VALUES('kilo',?) ON CONFLICT(pool) DO UPDATE SET until=MAX(until,excluded.until)",(time.time()+300,))
-                            if r.status_code==429:
-                                c.execute("INSERT INTO cooldowns VALUES('kilo-shared',?) ON CONFLICT(pool) DO UPDATE SET until=MAX(until,excluded.until)",(time.time()+300,))
                     r.raise_for_status()
                     output=free_providers.completion_text(r.json())
                     progress("Kilo: response received")
