@@ -8,6 +8,8 @@ import httpx
 import opencode_cloud
 
 ANONYMOUS = {"ovh","horde","pollinations"}
+KILO_FREE_MODEL="nvidia/nemotron-3.5-lightning:free"
+KILO_CATALOG="https://ai-gateway.kilo.ai/api/v1/models"
 
 SPECS = {
     "pollinations": ("https://text.pollinations.ai/v1/chat/completions","openai-fast",None,20,1),
@@ -50,6 +52,42 @@ def backoff_seconds(response, default=300, now=None):
         return max(default,delay)
     except (ValueError,TypeError,OverflowError,AttributeError):
         return default
+
+def kilo_catalog_eligible(client, tools=False):
+    """Fail closed against the live public catalog; no account or credential lookup."""
+    response=client.get(KILO_CATALOG,timeout=httpx.Timeout(12,connect=6))
+    response.raise_for_status()
+    data=response.json()
+    rows=data.get("data") if isinstance(data,dict) else None
+    if not isinstance(rows,list):
+        return False
+    for model in rows:
+        if not isinstance(model,dict) or model.get("id")!=KILO_FREE_MODEL or model.get("isFree") is not True:
+            continue
+        prices=model.get("pricing")
+        if not isinstance(prices,dict) or not all(type(prices.get(k)) in (int,float,str) and prices[k] in (0,"0","0.0","0.00") for k in ("prompt","completion")):
+            continue
+        params=model.get("supported_parameters")
+        if tools and (not isinstance(params,list) or not {"tools","tool_choice"}<=set(x for x in params if isinstance(x,str))):
+            continue
+        return True
+    return False
+
+def kilo_final_text(data):
+    """A completed response and reported zero cost are both required."""
+    if not isinstance(data,dict):
+        raise RuntimeError("Invalid Kilo envelope")
+    usage=data.get("usage")
+    cost=usage.get("cost") if isinstance(usage,dict) else None
+    if type(cost) not in (int,float) or cost!=0:
+        raise RuntimeError("Zero cost not confirmed by provider")
+    choices=data.get("choices")
+    if type(choices) is not list or len(choices)!=1 or type(choices[0]) is not dict:
+        raise RuntimeError("Invalid Kilo choices")
+    reply=completion_text(data)
+    if choices[0].get("finish_reason")!="stop" or choices[0].get("message",{}).get("tool_calls"):
+        raise RuntimeError("Non-final Kilo text")
+    return reply
 
 def remaining(c, name, now):
     _, _, _, daily, minute = SPECS[name]
