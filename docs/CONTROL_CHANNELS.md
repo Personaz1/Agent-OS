@@ -66,3 +66,13 @@ Replace 1 with the actual issue number. The diagnostic revalidates the saved rep
 ## Free-cloud mailbox operation
 
 Use `bash start.sh --mailbox-cloud` for the already configured private mailbox when local inference is not wanted. This explicitly authorizes third-party inference of newly imported mailbox task text. Anonymous Kilo is enabled, with other configured free-only providers as fallbacks. No Ollama request is made for cloud-authorized mailbox jobs. Existing failed bound analysis jobs may be explicitly retried in this mode, which changes their external-inference flag after checking the saved binding. The worker checks the original GitHub request and private repository again before sending text. Do not put secrets or confidential customer data in a cloud-mode task. The result uses the existing owner-reviewed private release path; no paid route is enabled. Normal `--mailbox` remains local-only. On an existing environment, the cloud launcher skips repeat dependency installation and test execution.
+
+
+### Anonymous inference fallback
+
+Cloud mailbox mode enables the documented anonymous OVHcloud and AI Horde adapters, with no user keys or account creation. The fallback sequence is Kilo, OVHcloud (Qwen3.6-27B), AI Horde (available chat model discovered from its official model catalog), then any explicitly configured free-account providers. No credentials are sent to OVHcloud; AI Horde uses its documented public anonymous credential. The conservative local limits are 100 requests/24h and 2/min for OVHcloud, 30/24h and 1/min for Horde; they do not represent guarantees of service availability. The Kilo read timeout becomes 45 seconds with anonymous alternatives enabled, followed by a short cooldown on timeout or network failure. AI Horde uses volunteer workers: send only nonconfidential text. These integrations follow documented interfaces; actual live requests from the user's host still need confirmation.
+
+Sources:
+- https://docs.ovhcloud.com/en/guides/public-cloud/ai-machine-learning/ai-endpoints-getting-started
+- https://docs.ovhcloud.com/pl/guides/public-cloud/ai-machine-learning/ai-endpoints-virtual-models
+- https://haidra-org.github.io/AI-Horde/how-to/send_chat_completions/
