@@ -83,3 +83,42 @@ def poll():
 def status():
     return {"mode":mode(),"test_issue":TEST_NUMBER if mode()=="public-test" else None,
             "repo":TEST_REPO if mode()=="public-test" else os.environ.get("AGENT_OS_MAILBOX_REPO") if mode()=="private" else None}
+
+
+# Only a fixed, successful public smoke-test receipt may leave the machine.
+# Never publish model output, local identifiers, paths, prompts, keys or client data.
+RECEIPT="[Agent OS receipt v1] Public smoke test #2 completed; inference returned a nonempty response. Result retained locally."
+
+def receipt_ready():
+    if mode()!="public-test" or os.environ.get("AGENT_OS_MAILBOX_RECEIPT")!="1":
+        return False
+    q.init()
+    with q.db() as c:
+        row=c.execute("SELECT state,provider,output FROM jobs WHERE source=? AND prompt=? AND engine='analysis' AND external=1",
+                      ("github:"+TEST_REPO.lower()+"#"+str(TEST_NUMBER),TEST_TITLE+"\n"+TEST_BODY)).fetchone()
+        return bool(row and row["state"]=="review" and row["provider"] in ("kilo","gemini","groq","openrouter") and row["output"] and row["output"].strip())
+
+def publish_test_receipt():
+    if not receipt_ready():
+        return False
+    q.init()
+    with q.db() as c:
+        c.execute("CREATE TABLE IF NOT EXISTS mailbox_receipts(issue TEXT PRIMARY KEY)")
+        if c.execute("SELECT 1 FROM mailbox_receipts WHERE issue=?",("public-test-2",)).fetchone():
+            return False
+    # Use the owner's existing authorized GitHub CLI, never a copied session token.
+    if gh_json("user").get("id")!=TEST_AUTHOR:
+        raise PermissionError("GitHub CLI must be authenticated as mailbox owner")
+    endpoint=f"repos/{TEST_REPO}/issues/{TEST_NUMBER}"
+    issue=gh_json(endpoint)
+    if issue.get("title")!=TEST_TITLE or issue.get("body")!=TEST_BODY or issue.get("user",{}).get("id")!=TEST_AUTHOR or issue.get("state")!="open":
+        raise PermissionError("Public test issue changed")
+    comments=subprocess.run(["gh","api","--paginate",endpoint+"/comments?per_page=100","--jq",".[] | {body,user_id:.user.id}"],
+                            stdin=subprocess.DEVNULL,capture_output=True,text=True,timeout=30,check=True)
+    found=any(r.get("body")==RECEIPT and r.get("user_id")==TEST_AUTHOR for r in (json.loads(line) for line in comments.stdout.splitlines() if line.strip()))
+    if not found:
+        subprocess.run(["gh","api","--method","POST",endpoint+"/comments","--input","-"],
+                       input=json.dumps({"body":RECEIPT}),capture_output=True,text=True,timeout=20,check=True)
+    with q.db() as c:
+        c.execute("INSERT OR IGNORE INTO mailbox_receipts VALUES(?)",("public-test-2",))
+    return not found
