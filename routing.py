@@ -55,3 +55,21 @@ def assign_workers(providers):
         if choices:
             assigned[role]=choices[0]
     return assigned
+
+def failover_order(providers):
+    """Prefer proven routes by smoothed success probability per second.
+    This optimizes time to a nonempty completion, not semantic answer quality.
+    Never-verified routes remain available as exploration/fallback candidates.
+    """
+    def priority(p):
+        h=p.get("health") or {}
+        n=max(0,int(h.get("calls") or 0))
+        successes=min(n,max(0,int(h.get("successes") or 0)))
+        mean=h.get("mean_attempt_seconds")
+        if not isinstance(mean,(int,float)) or not math.isfinite(mean) or mean<0:
+            mean=20.0
+        # Beta(1,1) prior and two 20s pseudo-observations stabilize small samples.
+        probability=(successes+1)/(n+2)
+        duration=(n*mean+40)/(n+2)
+        return (successes==0,-probability/duration,p["id"])
+    return [p["id"] for p in sorted((p for p in providers if eligible(p)),key=priority)]
