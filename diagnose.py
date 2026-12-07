@@ -3,9 +3,12 @@ import argparse
 import os
 import time
 os.environ["AGENT_OS_DEMO"]="0"
+os.environ.setdefault("AGENT_OS_KILO_ENABLE","1")
+import provider_config
 import orchestrator as q
 
 def main():
+    provider_config.load()
     parser=argparse.ArgumentParser()
     parser.add_argument("--provider",choices=["ollama","kilo","gemini","groq","openrouter","all"],default="all")
     args=parser.parse_args()
