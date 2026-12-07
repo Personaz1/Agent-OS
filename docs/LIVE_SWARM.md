@@ -54,3 +54,7 @@ Sources checked 2026-12-07:
 - https://console.groq.com/docs/api-reference
 
 Remaining: real macOS/provider smoke test, durable child-task records, diversity-aware routing, isolated tool runners, autonomous execution and review gates. Do not represent these as complete.
+
+
+## Adaptive routing
+Role preferences are cold-start priors, not model rankings. After at least three observed calls within 24 hours, routing adjusts the prior using smoothed transport success, mean successful latency, confidence capped at 12 calls, and remaining local quota fractions. Diversity across workers remains a higher-priority constraint. All actual reservations remain atomic. This is bounded deterministic adaptation; it does not change policy, permissions, model configuration, or code. It does not evaluate factual accuracy or reasoning quality. Cold-start providers retain their priors. Evolution Lab receives only aggregate seven-day operational statistics and job counts; no client or owner message content is added.
