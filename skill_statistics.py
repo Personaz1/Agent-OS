@@ -77,23 +77,26 @@ def summarize(rows):
             "p_value":round(probability,8),"signal":signal})
     return sorted(result,key=lambda r:(r["skill_id"],r["version"],r["model"]))
 
+def report_in_transaction(c):
+    rows=c.execute("""SELECT e.*,j.prompt,j.output FROM skill_evaluations e
+        JOIN jobs j ON j.id=e.job_id WHERE j.source='skill-evaluation' AND j.state='review'
+        AND j.external=0 AND j.provider='ollama' AND j.output IS NOT NULL
+        ORDER BY e.job_id DESC LIMIT ?""",(MAX_TRIALS,)).fetchall()
+    evidence_cache={}
+    eligible=[]
+    for row in rows:
+        key=(row["skill_id"],row["version"])
+        if key not in evidence_cache:
+            skill=c.execute("SELECT project FROM procedural_skills WHERE id=?",(key[0],)).fetchone()
+            version=c.execute("SELECT * FROM procedural_versions WHERE skill_id=? AND version=?",key).fetchone()
+            evidence_cache[key]=bool(skill and version and p.valid(c,version,skill["project"]))
+        if evidence_cache[key]:
+            eligible.append(row)
+    return summarize(eligible)
+
 def report(q):
     if demo_mode.enabled():
         return []
     evaluation.init(q)
     with q.db() as c:
-        rows=c.execute("""SELECT e.*,j.prompt,j.output FROM skill_evaluations e
-            JOIN jobs j ON j.id=e.job_id WHERE j.source='skill-evaluation' AND j.state='review'
-            AND j.external=0 AND j.provider='ollama' AND j.output IS NOT NULL
-            ORDER BY e.job_id DESC LIMIT ?""",(MAX_TRIALS,)).fetchall()
-        evidence_cache={}
-        eligible=[]
-        for row in rows:
-            key=(row["skill_id"],row["version"])
-            if key not in evidence_cache:
-                skill=c.execute("SELECT project FROM procedural_skills WHERE id=?",(key[0],)).fetchone()
-                version=c.execute("SELECT * FROM procedural_versions WHERE skill_id=? AND version=?",key).fetchone()
-                evidence_cache[key]=bool(skill and version and p.valid(c,version,skill["project"]))
-            if evidence_cache[key]:
-                eligible.append(row)
-        return summarize(eligible)
+        return report_in_transaction(c)
