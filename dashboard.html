@@ -33,7 +33,7 @@
 "use strict";
 const token="__SESSION_TOKEN__", $=id=>document.getElementById(id);
 const labels={queued:"В очереди",running:"Выполняется",review:"На ревью",failed:"Ошибка",cancelled:"Отменена",configured:"Настроен",setup_required:"Требует настройки",planned:"Запланирован"};
-const names={demo:"Offline Demo",ollama:"Ollama",kilo:"Kilo",openrouter:"OpenRouter",gemini:"Google Gemini",groq:"Groq",opencode:"OpenCode",cline:"Cline",goose:"Goose",hermes:"Hermes",openclaw:"OpenClaw",codex:"Codex",analysis:"Анализ",supervisor:"Оркестратор"};
+const names={demo:"Offline Demo",ollama:"Ollama",kilo:"Kilo",openrouter:"OpenRouter",gemini:"Google Gemini",groq:"Groq",ovh:"OVHcloud",horde:"AI Horde",opencode:"OpenCode",cline:"Cline",goose:"Goose",hermes:"Hermes",openclaw:"OpenClaw",codex:"Codex",analysis:"Анализ",supervisor:"Оркестратор"};
 const name=id=>names[id]||id||"—";
 let state=null,busy=false,refreshing=false,identityLoaded=false,timelineJob=null;const drafts=new Map(),expanded=new Set(),releasePreviews=new Map();
 function node(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=String(text);if(cls)e.className=cls;return e}
