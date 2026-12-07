@@ -11,8 +11,8 @@ import tempfile
 from pathlib import Path
 
 STATE=Path(os.environ.get("AGENT_OS_STATE","~/.agent-os")).expanduser().resolve()
-ENGINES=("opencode","kilo","hermes")
-CATALOG=("opencode","kilo","cline","goose","hermes","openclaw","codex")
+ENGINES=("opencode","kilo")
+CATALOG=("opencode","kilo","cline","goose","openclaw","codex")
 MAX_OUTPUT=500_000
 TIMEOUT=600
 SMOKE_MARKER=b"\n--- AGENT OS SMOKE READY ---\n"
