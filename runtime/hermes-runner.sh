@@ -10,6 +10,8 @@ export OLLAMA_HOST=127.0.0.1:11434
 export OLLAMA_MODELS=/models
 export OLLAMA_NO_CLOUD=1
 export TERMINAL_ENV=local
+export TERMINAL_CWD=/work/project
+export HERMES_NONINTERACTIVE=1
 mkdir -p "$HERMES_HOME" /work/project "$XDG_CONFIG_HOME"
 cp -R /input/. /work/project/
 cd /work/project
@@ -23,10 +25,15 @@ for i in $(seq 1 30); do
   sleep 1
 done
 curl -fsS http://127.0.0.1:11434/api/tags >/dev/null
-hermes chat --safe-mode --oneshot --provider custom --base-url http://127.0.0.1:11434/v1 --api-key local-only --model "$AGENT_OS_RUNNER_MODEL" --toolsets file,terminal --max-turns 12 --query-file /tmp/owner-task.txt
+hermes chat --safe-mode --ignore-rules --oneshot --in /work/project --provider custom --base-url http://127.0.0.1:11434/v1 --api-key local-only --model "$AGENT_OS_RUNNER_MODEL" --toolsets file,terminal --max-turns 12 --query-file /tmp/owner-task.txt
 printf '\n--- UNTRUSTED REVIEW DIFF ---\n'
 set +e
 diff -ruN --exclude=.git /input /work/project
 rc=$?
 set -e
 if [ "$rc" -gt 1 ]; then exit "$rc"; fi
+# Smoke-only readback window; the host removes the container after checking.
+if [ "${AGENT_OS_SMOKE_HOLD:-0}" = 1 ]; then
+  printf '\n--- AGENT OS SMOKE READY ---\n'
+  sleep 60
+fi
