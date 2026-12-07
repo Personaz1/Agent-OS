@@ -325,6 +325,11 @@ def work_once():
         elif job["engine"]=="supervisor":
             provider,output=supervisor.run(job,route_messages,progress,providers=providers)
         else:
+            if job["source"]=="evolution-campaign":
+                import campaign
+                campaign.verify(sys.modules[__name__],job)
+            elif job["source"]!="owner" or job["external"]:
+                raise RuntimeError("Coding runtime requires explicit owner authorization")
             provider=job["engine"]
             output=runtime_manager.run(provider,job["project"],job["prompt"])
         progress("Worker: result ready for review")
