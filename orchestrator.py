@@ -182,14 +182,16 @@ def run_job(job):
     allowed_cloud=bool(job["external"] and (job["source"]=="owner" or job["source"]=="github:personaz1/agent-os#2"))
     return route_messages(messages, messages if allowed_cloud else None, allowed_cloud)
 
-def route_messages(messages, cloud_messages=None, prefer_cloud=False):
+def route_messages(messages, cloud_messages=None, prefer_cloud=False, only=None):
+    if only not in (None,"ollama","kilo","openrouter",*free_providers.SPECS):
+        raise ValueError("Unknown provider")
     if demo_mode.enabled():
         return "demo",demo_mode.respond(messages[0]["content"],messages[-1]["content"])
     # Local first unless the owner explicitly selects the cloud route. Only owner-submitted, explicitly opt-in text may leave host.
     errors=[]
     with httpx.Client(timeout=httpx.Timeout(45.0,connect=6.0),trust_env=False,follow_redirects=False) as client:
         try:
-            if prefer_cloud:
+            if prefer_cloud or only not in (None,"ollama"):
                 raise ValueError("Cloud selected")
             progress("Ollama: waiting for local model")
             r=client.post("http://127.0.0.1:11434/api/chat",json={"model":LOCAL_MODEL,"stream":False,"messages":messages,"options":{"num_predict":2048}})
@@ -203,10 +205,10 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False):
             if not prefer_cloud:
                 errors.append("Ollama: "+failure_label(exc))
                 progress(errors[-1])
-        if cloud_messages is None:
+        if cloud_messages is None or only=="ollama":
             raise RuntimeError("; ".join(errors) + "; external inference not permitted")
         messages=cloud_messages
-        if kilo_enabled() and reserve_kilo():
+        if only in (None,"kilo") and kilo_enabled() and reserve_kilo():
             try:
                 # Intentionally anonymous: never send Kilo credentials or select paid models.
                 progress("Kilo: request sent; waiting for response")
@@ -224,10 +226,10 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False):
             except (httpx.HTTPError,ValueError,KeyError,IndexError,TypeError) as exc:
                 errors.append("Kilo: "+failure_label(exc))
                 progress(errors[-1])
-        elif kilo_enabled():
+        elif only in (None,"kilo") and kilo_enabled():
             errors.append("Kilo: quota or cooldown")
         for name in free_providers.SPECS:
-            if not free_providers.enabled(name):
+            if only not in (None,name) or not free_providers.enabled(name):
                 continue
             try:
                 return free_providers.request(sys.modules[__name__],client,name,messages)
@@ -235,7 +237,7 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False):
                 label=str(exc) if type(exc) is RuntimeError else failure_label(exc)
                 errors.append(name+": "+label)
                 progress(errors[-1])
-        if not (external_enabled() and reserve_external()):
+        if only not in (None,"openrouter") or not (external_enabled() and reserve_external()):
             raise RuntimeError("; ".join(errors+["No other eligible free provider available"]))
         try:
             progress("OpenRouter: request sent; waiting for response")
