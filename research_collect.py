@@ -14,7 +14,7 @@ import httpx
 
 STATE=Path(os.environ.get("AGENT_OS_STATE","~/.agent-os")).expanduser()
 REPOS=("anomalyco/opencode","huggingface/transformers")
-QUERY="large language model autonomous agents"
+QUERY="large language model agent orchestration routing reasoning memory"
 UA="Agent-OS research metadata collector/1.0"
 ATOM={"a":"http://www.w3.org/2005/Atom","arxiv":"http://arxiv.org/schemas/atom"}
 
@@ -37,8 +37,8 @@ def record(source,identity,kind,title,url,date,**meta):
 
 def arxiv(client,days):
     raw=get(client,"https://export.arxiv.org/api/query",
-            {"search_query":'cat:cs.AI AND (all:"language model" OR all:"multi-agent")',
-             "sortBy":"submittedDate","sortOrder":"descending","max_results":20})
+            {"search_query":'(cat:cs.AI OR cat:cs.CL OR cat:cs.LG) AND (ti:agent OR ti:agents OR ti:routing OR ti:reasoning OR ti:LLM)',
+             "sortBy":"submittedDate","sortOrder":"descending","max_results":40})
     cutoff=(datetime.now(timezone.utc)-timedelta(days=days)).date().isoformat()
     result=[]
     for entry in ET.fromstring(raw).findall("a:entry",ATOM):
@@ -52,15 +52,16 @@ def arxiv(client,days):
         canonical=re.sub(r"v\d+$","",identity)
         result.append(record("arxiv","arxiv:"+canonical,"preprint",
             entry.findtext("a:title","",ATOM),"https://arxiv.org/abs/"+identity,published,
-            doi=doi or None,version=identity,updated=entry.findtext("a:updated","",ATOM)))
+            doi=doi or None,version=identity,updated=entry.findtext("a:updated","",ATOM),
+            abstract=clean(entry.findtext("a:summary","",ATOM),4000)))
     return result
 
 def crossref(client,days):
     now=datetime.now(timezone.utc)
     raw=get(client,"https://api.crossref.org/works",
-        {"query":QUERY,"filter":"from-pub-date:"+(now-timedelta(days=days)).date().isoformat()+
-         ",until-pub-date:"+now.date().isoformat(),"rows":20,
-         "sort":"published","order":"desc","select":"DOI,title,published,type,publisher"})
+        {"query.bibliographic":QUERY,"filter":"from-pub-date:"+(now-timedelta(days=days)).date().isoformat()+
+         ",until-pub-date:"+now.date().isoformat()+",type:journal-article","rows":20,
+         "sort":"score","order":"desc","select":"DOI,title,published,type,publisher"})
     result=[]
     for item in json.loads(raw)["message"]["items"]:
         doi=str(item.get("DOI","")).strip().lower()
