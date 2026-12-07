@@ -281,6 +281,9 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False, only=None)
                     progress("Kilo: response received")
                     return "kilo",output[:50000]
             except (httpx.HTTPError,ValueError,KeyError,IndexError,TypeError) as exc:
+                if isinstance(exc,(httpx.TimeoutException,httpx.NetworkError)):
+                    with db() as c:
+                        c.execute("INSERT INTO cooldowns VALUES('kilo',?) ON CONFLICT(pool) DO UPDATE SET until=MAX(until,excluded.until)",(time.time()+120,))
                 errors.append("Kilo: "+failure_label(exc))
                 progress(errors[-1])
         elif only in (None,"kilo") and kilo_enabled():
