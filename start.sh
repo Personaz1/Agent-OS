@@ -15,11 +15,15 @@ elif [ "${1:-}" = "--bridge-test" ]; then
 elif [ "${1:-}" = "--setup" ]; then
   export AGENT_OS_DEMO=0
   export AGENT_OS_KILO_ENABLE=1
+elif [ "${1:-}" = "--mailbox" ]; then
+  export AGENT_OS_DEMO=0
+  export AGENT_OS_MAILBOX_PROFILE=1
+  export AGENT_OS_MAILBOX_TEST=0
 elif [ "${1:-}" = "--free" ]; then
   export AGENT_OS_DEMO=0
   export AGENT_OS_KILO_ENABLE=1
 elif [ "$#" -gt 0 ]; then
-  echo 'Usage: bash start.sh [--demo|--free|--bridge-test|--setup]'; exit 2
+  echo 'Usage: bash start.sh [--demo|--free|--bridge-test|--setup|--mailbox]'; exit 2
 else
   export AGENT_OS_DEMO=0
 fi
