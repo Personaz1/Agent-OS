@@ -53,6 +53,8 @@ def context(q,job):
         # Otherwise a disabled/rolled-back skill could reappear as an episodic lesson.
         managed=c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='procedural_versions'").fetchone()
         exclude=" AND NOT EXISTS (SELECT 1 FROM procedural_versions v WHERE v.review_job=outcome_reviews.job_id)" if managed else ""
+        if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='procedural_evidence'").fetchone():
+            exclude+=" AND NOT EXISTS (SELECT 1 FROM procedural_evidence e WHERE e.review_job=outcome_reviews.job_id)"
         rows=c.execute("SELECT job_id,verdict,lesson FROM outcome_reviews WHERE project=? AND lesson!='' AND job_id!=?"+exclude+" ORDER BY id DESC LIMIT 5",(job["project"],job["id"])).fetchall()
     if not rows:
         return ""
