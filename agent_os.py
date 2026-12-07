@@ -13,6 +13,7 @@ import demo_mode
 import identity
 import campaign
 import experience
+import procedural_memory
 import agent_mailbox
 import asyncio
 from starlette.concurrency import run_in_threadpool
@@ -74,7 +75,7 @@ def dashboard():
 @app.get("/api/state")
 def state():
     with db() as c:
-        return {"demo":demo_mode.enabled(),"mailbox":agent_mailbox.status(),"providers":queue.providers(),"jobs":queue.jobs(),"runners":runtime_manager.registry(),"evolution":evolution.status(),"reviews":experience.recent(queue),"inbox":[dict(r) for r in c.execute("SELECT * FROM inbox ORDER BY id DESC LIMIT 100")],"contacts":[dict(r) for r in c.execute("SELECT * FROM contacts")]}
+        return {"demo":demo_mode.enabled(),"mailbox":agent_mailbox.status(),"providers":queue.providers(),"jobs":queue.jobs(),"runners":runtime_manager.registry(),"evolution":evolution.status(),"reviews":experience.recent(queue),"skills":procedural_memory.library(queue),"inbox":[dict(r) for r in c.execute("SELECT * FROM inbox ORDER BY id DESC LIMIT 100")],"contacts":[dict(r) for r in c.execute("SELECT * FROM contacts")]}
 
 @app.post("/api/contacts")
 def contact(item: Contact):
@@ -183,6 +184,26 @@ def review_job(job_id: int,item: OutcomeReview):
 @app.post("/api/jobs/{job_id}/review/revoke")
 def revoke_review(job_id: int):
     return {"ok":experience.revoke(queue,job_id)}
+
+class SkillPromotion(BaseModel):
+    name: str = Field(min_length=1,max_length=60)
+
+class SkillActivation(BaseModel):
+    version: int | None = Field(default=None,ge=1)
+
+@app.post("/api/jobs/{job_id}/skill")
+def promote_skill(job_id: int,item: SkillPromotion):
+    try:
+        return procedural_memory.promote(queue,job_id,item.name)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc))
+
+@app.post("/api/skills/{skill_id}/activate")
+def activate_skill(skill_id: int,item: SkillActivation):
+    try:
+        return {"ok":procedural_memory.activate(queue,skill_id,item.version)}
+    except ValueError as exc:
+        raise HTTPException(422,str(exc))
 
 @app.post("/api/jobs/{job_id}/retry")
 def retry_job(job_id: int):
