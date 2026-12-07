@@ -54,3 +54,47 @@ class FreeProviderTests(unittest.TestCase):
         client=httpx.Client(transport=httpx.MockTransport(handler))
         with patch.object(q.httpx,"Client",return_value=client), self.assertRaises(RuntimeError):
             q.route_messages([{"role":"user","content":"private"}])
+
+
+    def test_pinned_kilo_requires_live_zero_prices(self):
+        for price,free,expected in (("0",True,True),("0.001",True,False),("0",False,False),(False,True,False),(None,True,False)):
+            row={"id":p.KILO_FREE_MODEL,"isFree":free,"pricing":{"prompt":"0","completion":price}}
+            with httpx.Client(transport=httpx.MockTransport(lambda req:httpx.Response(200,json={"data":[row]}))) as client:
+                self.assertEqual(p.kilo_catalog_eligible(client),expected)
+                self.assertFalse(p.kilo_catalog_eligible(client,tools=True))
+
+    def test_kilo_rejects_unconfirmed_cost_or_nonfinal_output(self):
+        data={"usage":{"cost":0},"choices":[{"finish_reason":"stop","message":{"content":"READY"}}]}
+        self.assertEqual(p.kilo_final_text(data),"READY")
+        for cost in (None,False,0.001,"0"):
+            with self.assertRaises(RuntimeError):
+                p.kilo_final_text({**data,"usage":{"cost":cost}})
+        with self.assertRaises(RuntimeError):
+            p.kilo_final_text({**data,"choices":[{"finish_reason":"length","message":{"content":"Partial"}}]})
+
+    @patch.dict(os.environ,{"AGENT_OS_DEMO":"0","AGENT_OS_KILO_ENABLE":"1"})
+    def test_kilo_never_posts_if_catalog_gate_fails(self):
+        seen=[]
+        def handler(req):
+            seen.append(req.method)
+            return httpx.Response(200,json={"data":[]})
+        with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+            with patch.object(q.httpx,"Client",return_value=client),self.assertRaises(RuntimeError):
+                q.route_messages([], [{"role":"user","content":"public fixture"}],True,only="kilo")
+        self.assertEqual(seen,["GET"])
+
+    @patch.dict(os.environ,{"AGENT_OS_DEMO":"0","AGENT_OS_KILO_ENABLE":"1"})
+    def test_kilo_pinned_anonymous_completion(self):
+        import json
+        seen=[]
+        def handler(req):
+            seen.append(req)
+            if req.method=="GET":
+                return httpx.Response(200,json={"data":[{"id":p.KILO_FREE_MODEL,"isFree":True,"pricing":{"prompt":"0","completion":"0"}}]})
+            self.assertNotIn("authorization",req.headers)
+            self.assertEqual(json.loads(req.content)["model"],p.KILO_FREE_MODEL)
+            return httpx.Response(200,json={"usage":{"cost":0},"choices":[{"finish_reason":"stop","message":{"content":"READY"}}]})
+        with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+            with patch.object(q.httpx,"Client",return_value=client):
+                self.assertEqual(q.route_messages([], [{"role":"user","content":"public fixture"}],True,only="kilo"),("kilo","READY"))
+        self.assertEqual([x.method for x in seen],["GET","POST"])
