@@ -55,17 +55,18 @@ def request(queue, client, name, messages):
     if not reserve(queue,name):
         raise RuntimeError("local quota or cooldown")
     url,model,key,_,_ = SPECS[name]
-    queue.progress(name+": request sent; awaiting response")
-    r = client.post(url,headers={"Authorization":"Bearer "+os.environ[key]},
-                    json={"model":model,"messages":messages,"max_tokens":2048,
-                          "stream":False})
-    if r.status_code in (402,429):
-        with queue.db() as c:
-            c.execute("INSERT INTO cooldowns VALUES(?,?) ON CONFLICT(pool) DO UPDATE SET until=MAX(until,excluded.until)",
-                      (name,time.time()+(3600 if r.status_code==402 else 300)))
-    r.raise_for_status()
-    reply = r.json()["choices"][0]["message"]["content"]
-    if not isinstance(reply,str) or not reply.strip():
-        raise ValueError("empty response")
-    queue.progress(name+": response received")
-    return name,reply[:50000]
+    with queue.observe_provider(name):
+        queue.progress(name+": request sent; awaiting response")
+        r = client.post(url,headers={"Authorization":"Bearer "+os.environ[key]},
+                        json={"model":model,"messages":messages,"max_tokens":2048,
+                              "stream":False})
+        if r.status_code in (402,429):
+            with queue.db() as c:
+                c.execute("INSERT INTO cooldowns VALUES(?,?) ON CONFLICT(pool) DO UPDATE SET until=MAX(until,excluded.until)",
+                          (name,time.time()+(3600 if r.status_code==402 else 300)))
+        r.raise_for_status()
+        reply = r.json()["choices"][0]["message"]["content"]
+        if not isinstance(reply,str) or not reply.strip():
+            raise ValueError("empty response")
+        queue.progress(name+": response received")
+        return name,reply[:50000]
