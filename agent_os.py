@@ -100,6 +100,8 @@ def intake(item: Intake):
 async def infer(system,user):
     if demo_mode.enabled():
         return demo_mode.respond(system,user)
+    if not queue.local_enabled():
+        raise HTTPException(503,"Private inference is disabled. Client data will not be sent to cloud providers.")
     try:
         async with httpx.AsyncClient(timeout=90,trust_env=False) as client:
             response=await client.post("http://127.0.0.1:11434/api/chat",json={"model":MODEL,"stream":False,"messages":[{"role":"system","content":system},{"role":"user","content":user}]})
@@ -110,6 +112,8 @@ async def infer(system,user):
 
 @app.post("/api/chat")
 async def chat(item: Chat):
+    if not item.cloud and not demo_mode.enabled() and not queue.local_enabled():
+        raise HTTPException(422,"Local inference disabled; select free cloud for nonconfidential text")
     if item.cloud and (demo_mode.enabled() or not any(p["enabled"] and p["id"] not in ("ollama","demo") for p in queue.providers())):
         raise HTTPException(422,"Free cloud chat is not enabled")
     async with CHAT_LOCK:
