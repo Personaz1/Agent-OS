@@ -11,7 +11,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install -r requirements.txt
-      - run: python -m compileall -q agent_os.py control_mcp.py orchestrator.py runtime_manager.py launch.py evolution.py demo_mode.py identity.py agent_mailbox.py supervisor.py task_mcp.py campaign.py routing.py free_providers.py provider_config.py hermes_smoke.py hermes_setup.py patch_review.py
+      - run: python -m compileall -q agent_os.py control_mcp.py orchestrator.py runtime_manager.py launch.py evolution.py demo_mode.py identity.py agent_mailbox.py supervisor.py task_mcp.py campaign.py routing.py free_providers.py provider_config.py hermes_smoke.py hermes_setup.py patch_review.py experience.py procedural_memory.py
       - run: bash -n runtime/runner.sh && bash -n runtime/hermes-runner.sh && bash -n start.sh
       - run: python -m unittest discover -s tests -v
 
