@@ -54,3 +54,14 @@ Kilo is the better first candidate for eligible, non-sensitive traffic; its docu
 IP ceiling is not a guarantee of upstream availability. Pollinations is a slow reserve,
 not a replacement within the registry's normal 30 s deadline. Neither is production
 approved or auto-enabled. The prior Liquid 429 remains in its own evidence file.
+
+### Kilo: a successful transport is not a successful task
+
+[Mini-benchmark results](mini-bench.json) · [reproduce](mini_bench.py) · [API](https://kilo.ai/docs/gateway/api-reference). Single anonymous runs of the same three fixed synthetic tasks for `nvidia/nemotron-3.5-lightning:free`, no response-format constraint, tools, retry, or payment. Exact typed JSON was graded; nonterminal/truncated content was not accepted even on HTTP 200.
+
+| max_tokens | Passed / attempted | Median HTTP 200 wall time | Truncations |
+|---:|---:|---:|---:|
+| 384 | 1 / 3 | 4.990 s | 2 |
+| 768 | 2 / 3 | 6.602 s | 1 |
+
+All six requests returned HTTP 200 with reported cost $0. At 768, the constrained-choice case used the entire cap as provider-reported reasoning tokens, finished `length`, and took 14.900 s. Only the JSON output was scored. The second sample does not establish a causal or general quality improvement: runs were sequential and unreplicated. Agent OS should record HTTP success separately from task success, reject truncated output, and count completion plus reasoning against its deadline before considering an eligible fallback. For exact arithmetic and deterministic optimization, prefer a local function rather than raising the model cap indefinitely. No production config changes.
