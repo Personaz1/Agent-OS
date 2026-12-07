@@ -23,11 +23,15 @@ def run(job, route, progress=lambda message: None, providers=None):
         if preferred in candidates:
             candidates.remove(preferred)
             candidates.insert(0,preferred)
-        for candidate in candidates:
+        # Reserve capacity for final synthesis rather than exhausting the pool on drafts.
+        cap=1 if slot in ROLES else 2
+        for candidate in candidates[:cap]:
             progress('Supervisor '+slot+': '+candidate)
             try:
                 return route(messages,messages,True,only=candidate)
             except RuntimeError:
+                if not routing.can_start():
+                    break
                 continue
         raise RuntimeError('No eligible cloud provider returned a result for '+slot)
     if demo_mode.enabled():
