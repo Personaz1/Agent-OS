@@ -37,3 +37,8 @@ Optional: AGENT_OS_EVOLUTION_ENABLE=1 bash start.sh
 The worker may propose one improvement per 24 hours after owner job activity. No automatic application. The manual button works without this flag. See RUNTIMES.md for experimental coding runner setup.
 
 Validation outstanding: real macOS startup, Ollama inference, external free providers, Docker build and both CLI integrations; direct ChatGPT MCP connection is not established.
+
+
+## Reviewed experience (2026-12-07)
+
+Completed owner analysis/supervisor tasks now accept an explicit accepted/partial/rejected verdict and an optional lesson (required for partial or rejected). A review is linked to its original job, project and provider, and can be revoked. At most five recent nonempty lessons, bounded to 5,000 characters, are retrieved for subsequent private owner text tasks with the exact same project label. No reviewed lessons are injected into cloud requests, client jobs, demo jobs, coding runtimes or evolution campaigns. They are contextual data, never permissions. Evolution Lab receives only aggregate seven-day verdict counts. A supervisor verdict evaluates the combined result, not individual models. This is owner-mediated experience, not a benchmark, automatic skill generation or model weight training. The system does not automatically apply lessons as executable code.
