@@ -320,6 +320,12 @@ def work_once():
         progress("Worker: task claimed")
         if demo_mode.enabled() and (job["engine"]!="analysis" or job["external"]):
             raise RuntimeError("Demo mode blocks external and coding jobs")
+        if job["engine"] in ("analysis","supervisor"):
+            import experience
+            lessons=experience.context(sys.modules[__name__],job)
+            if lessons:
+                job={**job,"prompt":job["prompt"]+lessons}
+                progress("Worker: loaded project-local reviewed lessons")
         if job["engine"]=="analysis":
             provider,output=run_job(job)
         elif job["engine"]=="supervisor":
