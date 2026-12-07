@@ -41,12 +41,12 @@ def diagnose(number):
     row,sent=local_state(data,issue)
     if not row:
         return {"stage":"awaiting_import" if issue.get("state")=="open" else "issue_closed"}
-    if row["source"]!=f"github:{data['repo'].lower()}#{number}" or row["external"] or row["engine"]!="analysis" or row["prompt"]!=(issue.get("title") or "")+"\n"+(issue.get("body") or ""):
+    if row["source"]!=f"github:{data['repo'].lower()}#{number}" or row["engine"]!="analysis" or row["prompt"]!=(issue.get("title") or "")+"\n"+(issue.get("body") or ""):
         return {"stage":"request_changed"}
     if row["state"]!="review":
         return {"stage":"local_"+row["state"]}
     result=row["output"]
-    if row["provider"]!="ollama" or not isinstance(result,str) or not result.strip():
+    if not m.result_provider_valid(row) or not isinstance(result,str) or not result.strip():
         return {"stage":"invalid_local_result"}
     if not sent:
         if issue.get("state")!="open":
