@@ -22,7 +22,7 @@ def mode():
         return "private"
     return "disabled"
 
-CLOUD_PROVIDERS=("kilo","gemini","groq","openrouter","ovh","horde")
+CLOUD_PROVIDERS=("kilo","gemini","groq","openrouter","ovh","horde","opencode-cloud")
 
 def cloud_enabled():
     return mode()=="private" and os.environ.get("AGENT_OS_MAILBOX_CLOUD")=="1"
