@@ -39,6 +39,9 @@ def import_issue(repo, issue, public=False, metadata=None):
         if mode()!="private" or repo!=os.environ.get("AGENT_OS_MAILBOX_REPO"):
             return None
         author=int(os.environ["AGENT_OS_MAILBOX_AUTHOR_ID"])
+        pinned=os.environ.get("AGENT_OS_MAILBOX_REPO_ID")
+        if pinned and (not metadata or str(metadata.get("id"))!=pinned):
+            return None
         if not metadata or (metadata.get("private") is not True or metadata.get("visibility")!="private") or metadata.get("full_name","").lower()!=repo.lower() or type(metadata.get("id")) is not int or type(issue.get("id")) is not int:
             return None
     if issue.get("state")!="open" or issue.get("pull_request") or issue.get("user",{}).get("id")!=author:
@@ -82,8 +85,13 @@ def poll():
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",repo):
         raise ValueError("Invalid mailbox repository")
     metadata=gh_json("repos/"+repo)
-    if metadata.get("private") is not True:
+    if metadata.get("private") is not True or metadata.get("visibility")!="private" or metadata.get("full_name","").lower()!=repo.lower():
         raise ValueError("Private mailbox repository required")
+    pinned=os.environ.get("AGENT_OS_MAILBOX_REPO_ID")
+    if pinned and str(metadata.get("id"))!=pinned:
+        raise ValueError("Mailbox repository identity changed")
+    if gh_json("user").get("id")!=int(os.environ["AGENT_OS_MAILBOX_AUTHOR_ID"]):
+        raise PermissionError("Mailbox account changed")
     issues=gh_json("repos/"+repo+"/issues?state=open&per_page=100&sort=created&direction=desc")
     jobs=[]
     for issue in reversed(issues):
