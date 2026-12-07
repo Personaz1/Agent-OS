@@ -46,7 +46,7 @@ def operational_score(p,role):
 def order(providers, role, avoid=()):
     ready=[p for p in providers if eligible(p)]
     avoided=set(avoid)
-    return [p["id"] for p in sorted(ready,key=lambda p:(p["id"] in avoided,-operational_score(p,role),p["id"]))]
+    return [p["id"] for p in sorted(ready,key=lambda p:(p["id"]=="pollinations",p["id"] in avoided,-operational_score(p,role),p["id"]))]
 
 def assign_workers(providers):
     assigned={}
@@ -71,5 +71,5 @@ def failover_order(providers):
         # Beta(1,1) prior and two 20s pseudo-observations stabilize small samples.
         probability=(successes+1)/(n+2)
         duration=(n*mean+40)/(n+2)
-        return (successes==0,-probability/duration,p["id"])
+        return (p["id"]=="pollinations",successes==0,-probability/duration,p["id"])
     return [p["id"] for p in sorted((p for p in providers if eligible(p)),key=priority)]
