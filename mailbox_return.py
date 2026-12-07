@@ -1,0 +1,120 @@
+"""Explicit owner-reviewed private mailbox result delivery.
+
+No automatic publication or general remote execution. The public test is separate.
+"""
+import fcntl
+import hashlib
+import json
+import os
+import re
+import subprocess
+import time
+import agent_mailbox as m
+import orchestrator as q
+
+MAX_RESULT=12000
+
+def enabled():
+    return m.mode()=="private" and os.environ.get("AGENT_OS_MAILBOX_RETURN")=="1"
+
+def init():
+    q.init()
+    with q.db() as c:
+        m.init_bindings(c)
+        c.execute("""CREATE TABLE IF NOT EXISTS private_mailbox_deliveries(
+            job_id INTEGER PRIMARY KEY, fingerprint TEXT NOT NULL,
+            comment_id INTEGER NOT NULL, created REAL NOT NULL)""")
+
+def local_preview(job_id):
+    if not enabled():
+        raise ValueError("Private result delivery is disabled")
+    init()
+    with q.db() as c:
+        row=c.execute("""SELECT j.*,b.repo,b.repo_id,b.issue_id,b.number,b.author
+            FROM jobs j JOIN mailbox_bindings b ON b.job_id=j.id WHERE j.id=?""",(job_id,)).fetchone()
+        sent=c.execute("SELECT 1 FROM private_mailbox_deliveries WHERE job_id=?",(job_id,)).fetchone()
+    if sent:
+        raise ValueError("Result already delivered")
+    if not row or row["state"]!="review" or row["external"] or row["engine"]!="analysis" or row["provider"]!="ollama":
+        raise ValueError("Only newly bound private local analysis results are eligible")
+    repo=row["repo"]
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",repo) or repo!=os.environ.get("AGENT_OS_MAILBOX_REPO") or row["source"]!=f"github:{repo.lower()}#{row['number']}" or str(row["author"])!=os.environ.get("AGENT_OS_MAILBOX_AUTHOR_ID"):
+        raise ValueError("Mailbox configuration changed")
+    result=row["output"]
+    if not isinstance(result,str) or not result.strip() or len(result)>MAX_RESULT or any(ord(x)<32 and x not in "\n\t" for x in result):
+        raise ValueError("Result is empty, oversized or contains control characters")
+    # Render model content as literal text rather than active Markdown/mentions.
+    fence="~"*max(3,1+max((len(x) for x in re.findall(r"~+",result)),default=0))
+    if len(fence)>200:
+        raise ValueError("Unsupported result formatting")
+    fingerprint=hashlib.sha256(json.dumps([row["repo_id"],row["issue_id"],row["author"],row["prompt"],result],ensure_ascii=False).encode()).hexdigest()
+    body="[Agent OS private result v1: "+fingerprint+"]\n\nUntrusted model output, reviewed for release by owner:\n\n"+fence+"text\n"+result+"\n"+fence
+    return {"job_id":job_id,"repo":repo,"repo_id":row["repo_id"],"issue_id":row["issue_id"],
+            "number":row["number"],"author":row["author"],"prompt":row["prompt"],
+            "fingerprint":fingerprint,"body":body}
+
+def verify_remote(item):
+    if m.gh_json("user").get("id")!=item["author"]:
+        raise PermissionError("GitHub account does not match mailbox owner")
+    metadata=m.gh_json("repos/"+item["repo"])
+    if metadata.get("private") is not True or metadata.get("id")!=item["repo_id"] or metadata.get("full_name","").lower()!=item["repo"].lower():
+        raise PermissionError("Mailbox repository identity or privacy changed")
+    endpoint=f"repos/{item['repo']}/issues/{item['number']}"
+    issue=m.gh_json(endpoint)
+    if issue.get("id")!=item["issue_id"] or issue.get("user",{}).get("id")!=item["author"] or issue.get("state")!="open" or issue.get("pull_request") or (issue.get("title") or "")+"\n"+(issue.get("body") or "")!=item["prompt"]:
+        raise PermissionError("Original mailbox issue changed")
+    return endpoint
+
+def preview(job_id):
+    item=local_preview(job_id)
+    verify_remote(item)
+    return {k:item[k] for k in ("repo","number","fingerprint","body")}
+
+def publish(job_id,fingerprint):
+    if not enabled():
+        raise ValueError("Private result delivery is disabled")
+    # Serialize explicit sends across dashboard processes. No SQLite write lock held over HTTP.
+    with (q.DB.parent/"private-mailbox-send.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise ValueError("Another delivery is in progress") from None
+        item=local_preview(job_id)
+        if item["fingerprint"]!=fingerprint:
+            raise ValueError("Result changed; preview again")
+        endpoint=verify_remote(item)
+        comments=subprocess.run(["gh","api","--hostname","github.com","--paginate",endpoint+"/comments?per_page=100",
+                                 "--jq",".[] | {id,body,user_id:.user.id}"],stdin=subprocess.DEVNULL,
+                                capture_output=True,text=True,timeout=30,check=True)
+        existing=next((x for x in (json.loads(line) for line in comments.stdout.splitlines() if line.strip())
+                       if x.get("body")==item["body"] and x.get("user_id")==item["author"]),None)
+        if existing:
+            comment_id=existing["id"]
+        else:
+            # Recheck remote and local bindings immediately before the only write.
+            verify_remote(item)
+            if local_preview(job_id)!=item:
+                raise ValueError("Result changed; preview again")
+            response=subprocess.run(["gh","api","--hostname","github.com","--method","POST",endpoint+"/comments","--input","-"],
+                                    input=json.dumps({"body":item["body"]}),capture_output=True,text=True,timeout=20,check=True)
+            data=json.loads(response.stdout)
+            if data.get("body")!=item["body"] or data.get("user",{}).get("id")!=item["author"]:
+                raise RuntimeError("Delivery response unverified; inspect issue before retry")
+            comment_id=data["id"]
+        if type(comment_id) is not int or comment_id<=0:
+            raise RuntimeError("Delivery response unverified; inspect issue before retry")
+        with q.db() as c:
+            c.execute("INSERT INTO private_mailbox_deliveries VALUES(?,?,?,?)",(job_id,fingerprint,comment_id,time.time()))
+    return {"comment_id":comment_id,"reconciled":bool(existing)}
+
+def status():
+    if not enabled():
+        return {"enabled":False,"eligible":[],"sent":[]}
+    init()
+    with q.db() as c:
+        rows=c.execute("""SELECT b.job_id FROM mailbox_bindings b JOIN jobs j ON j.id=b.job_id
+            WHERE b.repo=? AND j.state='review' AND j.provider='ollama' AND j.external=0
+            AND j.engine='analysis' AND NOT EXISTS(SELECT 1 FROM private_mailbox_deliveries d WHERE d.job_id=b.job_id)
+            ORDER BY b.job_id DESC LIMIT 100""",(os.environ["AGENT_OS_MAILBOX_REPO"],)).fetchall()
+        sent=c.execute("SELECT job_id,comment_id FROM private_mailbox_deliveries ORDER BY job_id DESC LIMIT 100").fetchall()
+    return {"enabled":True,"eligible":[r[0] for r in rows],"sent":[dict(r) for r in sent]}
