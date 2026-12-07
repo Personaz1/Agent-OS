@@ -48,6 +48,8 @@ def init():
         CREATE TABLE IF NOT EXISTS cooldowns(pool TEXT PRIMARY KEY, until REAL NOT NULL);
         CREATE TABLE IF NOT EXISTS job_events(id INTEGER PRIMARY KEY, job_id INTEGER NOT NULL, at REAL NOT NULL, message TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS job_events_job ON job_events(job_id,id);
+        CREATE TABLE IF NOT EXISTS provider_observations(id INTEGER PRIMARY KEY, pool TEXT NOT NULL, at REAL NOT NULL, duration REAL NOT NULL, ok INTEGER NOT NULL, outcome TEXT NOT NULL, job_id INTEGER);
+        CREATE INDEX IF NOT EXISTS provider_observations_pool ON provider_observations(pool,id);
         """)
         c.execute("BEGIN IMMEDIATE")
         if "engine" not in {r[1] for r in c.execute("PRAGMA table_info(jobs)")}:
@@ -110,6 +112,33 @@ def events(job_id):
     init()
     with db() as c:
         return [dict(r) for r in c.execute("SELECT id,at,message FROM job_events WHERE job_id=? ORDER BY id",(job_id,))]
+
+@contextmanager
+def observe_provider(pool):
+    start=time.monotonic()
+    outcome="ok"
+    ok=True
+    try:
+        yield
+    except Exception as exc:
+        ok=False
+        outcome=failure_label(exc)
+        raise
+    finally:
+        try:
+            init()
+            with db() as c:
+                c.execute("INSERT INTO provider_observations(pool,at,duration,ok,outcome,job_id) VALUES(?,?,?,?,?,?)",
+                          (pool,time.time(),time.monotonic()-start,int(ok),outcome,CURRENT_JOB.get()))
+                c.execute("DELETE FROM provider_observations WHERE pool=? AND id NOT IN (SELECT id FROM provider_observations WHERE pool=? ORDER BY id DESC LIMIT 2000)",(pool,pool))
+        except sqlite3.Error:
+            print("Agent OS: telemetry storage unavailable",flush=True)
+
+def provider_health(pool):
+    with db() as c:
+        summary=c.execute("SELECT COUNT(*) AS calls,COALESCE(SUM(ok),0) AS successes,AVG(CASE WHEN ok=1 THEN duration END) AS mean_seconds FROM provider_observations WHERE pool=? AND at>?",(pool,time.time()-86400)).fetchone()
+        last=c.execute("SELECT at,ok,outcome,duration FROM provider_observations WHERE pool=? ORDER BY id DESC LIMIT 1",(pool,)).fetchone()
+    return {**dict(summary),"last":dict(last) if last else None}
 
 def recover_interrupted():
     init()
@@ -176,13 +205,14 @@ def providers():
         row=c.execute("SELECT until FROM cooldowns WHERE pool='openrouter'").fetchone()
         kilo_left=kilo_remaining(c,time.time())
         kilo_row=c.execute("SELECT until FROM cooldowns WHERE pool='kilo'").fetchone()
-    return [{"id":"ollama","model":LOCAL_MODEL,"enabled":True,"mode":"local"},
+    registry=[{"id":"ollama","model":LOCAL_MODEL,"enabled":True,"mode":"local"},
             {"id":"openrouter","model":FREE_MODEL,"enabled":external_enabled(),
              "remaining_rolling_24h":daily,"remaining_rolling_minute":minute,
              "cooldown_until":row[0] if row else None,"mode":"owner opt-in; zero-budget key required"},
             {"id":"kilo","model":KILO_MODEL,"enabled":kilo_enabled(),
              "remaining_rolling_hour":kilo_left,"cooldown_until":kilo_row[0] if kilo_row else None,
              "mode":"owner opt-in; anonymous free only"}] + free_providers.status(sys.modules[__name__])
+    return [{**p,"health":provider_health(p["id"])} for p in registry]
 
 def external_enabled():
     return os.environ.get("AGENT_OS_OPENROUTER_ENABLE")=="1" and bool(os.environ.get("OPENROUTER_API_KEY"))
@@ -204,14 +234,15 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False, only=None)
         try:
             if prefer_cloud or only not in (None,"ollama"):
                 raise ValueError("Cloud selected")
-            progress("Ollama: waiting for local model")
-            r=client.post("http://127.0.0.1:11434/api/chat",json={"model":LOCAL_MODEL,"stream":False,"messages":messages,"options":{"num_predict":2048}})
-            r.raise_for_status()
-            output=r.json()["message"]["content"]
-            if not isinstance(output,str) or not output.strip():
-                raise ValueError("empty output")
-            progress("Ollama: response received")
-            return "ollama",output[:50000]
+            with observe_provider("ollama"):
+                progress("Ollama: waiting for local model")
+                r=client.post("http://127.0.0.1:11434/api/chat",json={"model":LOCAL_MODEL,"stream":False,"messages":messages,"options":{"num_predict":2048}})
+                r.raise_for_status()
+                output=r.json()["message"]["content"]
+                if not isinstance(output,str) or not output.strip():
+                    raise ValueError("empty output")
+                progress("Ollama: response received")
+                return "ollama",output[:50000]
         except (httpx.HTTPError,ValueError,KeyError,TypeError) as exc:
             if not prefer_cloud:
                 errors.append("Ollama: "+failure_label(exc))
@@ -222,18 +253,19 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False, only=None)
         if only in (None,"kilo") and kilo_enabled() and reserve_kilo():
             try:
                 # Intentionally anonymous: never send Kilo credentials or select paid models.
-                progress("Kilo: request sent; waiting for response")
-                r=client.post(KILO_URL,
-                    json={"model":KILO_MODEL,"messages":messages,"max_tokens":2048})
-                if r.status_code in (402,429):
-                    with db() as c:
-                        c.execute("INSERT INTO cooldowns VALUES('kilo',?) ON CONFLICT(pool) DO UPDATE SET until=MAX(until,excluded.until)",(time.time()+300,))
-                r.raise_for_status()
-                output=r.json()["choices"][0]["message"]["content"]
-                if not isinstance(output,str) or not output.strip():
-                    raise ValueError("empty output")
-                progress("Kilo: response received")
-                return "kilo",output[:50000]
+                with observe_provider("kilo"):
+                    progress("Kilo: request sent; waiting for response")
+                    r=client.post(KILO_URL,
+                        json={"model":KILO_MODEL,"messages":messages,"max_tokens":2048})
+                    if r.status_code in (402,429):
+                        with db() as c:
+                            c.execute("INSERT INTO cooldowns VALUES('kilo',?) ON CONFLICT(pool) DO UPDATE SET until=MAX(until,excluded.until)",(time.time()+300,))
+                    r.raise_for_status()
+                    output=r.json()["choices"][0]["message"]["content"]
+                    if not isinstance(output,str) or not output.strip():
+                        raise ValueError("empty output")
+                    progress("Kilo: response received")
+                    return "kilo",output[:50000]
             except (httpx.HTTPError,ValueError,KeyError,IndexError,TypeError) as exc:
                 errors.append("Kilo: "+failure_label(exc))
                 progress(errors[-1])
@@ -251,19 +283,20 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False, only=None)
         if only not in (None,"openrouter") or not (external_enabled() and reserve_external()):
             raise RuntimeError("; ".join(errors+["No other eligible free provider available"]))
         try:
-            progress("OpenRouter: request sent; waiting for response")
-            r=client.post("https://openrouter.ai/api/v1/chat/completions",
-                headers={"Authorization":"Bearer "+os.environ["OPENROUTER_API_KEY"]},
-                json={"model":FREE_MODEL,"messages":messages,"max_tokens":2048,
-                      "provider":{"allow_fallbacks":False,"max_price":{"prompt":0,"completion":0}}})
-            if r.status_code in (402,429):
-                cooldown(300 if r.status_code==429 else 3600)
-            r.raise_for_status()
-            output=r.json()["choices"][0]["message"]["content"]
-            if not isinstance(output,str) or not output.strip():
-                raise ValueError("empty output")
-            progress("OpenRouter: response received")
-            return "openrouter",output[:50000]
+            with observe_provider("openrouter"):
+                progress("OpenRouter: request sent; waiting for response")
+                r=client.post("https://openrouter.ai/api/v1/chat/completions",
+                    headers={"Authorization":"Bearer "+os.environ["OPENROUTER_API_KEY"]},
+                    json={"model":FREE_MODEL,"messages":messages,"max_tokens":2048,
+                          "provider":{"allow_fallbacks":False,"max_price":{"prompt":0,"completion":0}}})
+                if r.status_code in (402,429):
+                    cooldown(300 if r.status_code==429 else 3600)
+                r.raise_for_status()
+                output=r.json()["choices"][0]["message"]["content"]
+                if not isinstance(output,str) or not output.strip():
+                    raise ValueError("empty output")
+                progress("OpenRouter: response received")
+                return "openrouter",output[:50000]
         except (httpx.HTTPError,ValueError,KeyError,IndexError,TypeError) as exc:
             errors.append("OpenRouter: "+failure_label(exc))
             progress(errors[-1])
