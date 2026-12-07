@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "checked_date_utc": "2026-12-07",
+  "tested_git_commit": "3f2b279b6b6a7fc3088c58f05649f2edd26f4283",
+  "branch_tested_read_only": "agent-os/live-swarm",
+  "entry_point": "loopback dashboard owner session -> POST /api/jobs (analysis) -> worker once -> /api/state and /events",
+  "direct_application_attempt": {
+    "dashboard_http": 200,
+    "unauthenticated_state_http": 403,
+    "configured_free_cloud": "kilo-auto/free",
+    "demo": false,
+    "submit_http": 200,
+    "worker_exit": 0,
+    "worker_elapsed_s": 0.228,
+    "job_state": "failed",
+    "provider": null,
+    "error": "Kilo: network connection error; No other eligible free provider available",
+    "exact_receipt": false,
+    "events": [
+      "Worker: task claimed",
+      "Kilo: request sent; waiting for response",
+      "Kilo: network connection error",
+      "Worker: task failed"
+    ],
+    "scope": "Dot cloud, fresh home and state; no local Mac, screenshot, external mailbox, or coding runtime."
+  },
+  "explicit_cloud_proxy_diagnostic": {
+    "dashboard_http": 200,
+    "unauthenticated_state_http": 403,
+    "configured_free_cloud": "kilo-auto/free",
+    "demo": false,
+    "submit_http": 200,
+    "worker_exit": 0,
+    "upstream": {
+      "http": 200,
+      "model": "reflection/beam-contributor",
+      "cost": 0,
+      "finish_reason": "stop"
+    },
+    "worker_elapsed_s": 3.739,
+    "job_state": "review",
+    "provider": "kilo",
+    "error": null,
+    "exact_receipt": true,
+    "events": [
+      "Worker: task claimed",
+      "Kilo: request sent; waiting for response",
+      "Kilo: response received",
+      "Worker: result ready for review"
+    ],
+    "scope": "Dot cloud, exact app revision, research-only worker transport via managed HTTPS proxy; fresh home and state; no local Mac, screenshot, external mailbox, or coding runtime."
+  },
+  "limits": [
+    "One synthetic job per attempt in fresh cloud scratch state.",
+    "The application ignores environment proxies; a research-only worker transport used the environment's managed HTTPS proxy for the exact Kilo endpoint and free alias only.",
+    "A review result is not approval; no mailboxes, OS actions, Macs, external tools or coding-agent control tested.",
+    "Server stopped after each run; no installation or persistent exposure."
+  ]
+}
