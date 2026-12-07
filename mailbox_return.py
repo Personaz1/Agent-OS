@@ -25,6 +25,18 @@ def init():
             job_id INTEGER PRIMARY KEY, fingerprint TEXT NOT NULL,
             comment_id INTEGER NOT NULL, created REAL NOT NULL)""")
 
+def format_result(row):
+    result=row["output"]
+    if not isinstance(result,str) or not result.strip() or len(result)>MAX_RESULT or any(ord(x)<32 and x not in "\n\t" for x in result):
+        raise ValueError("Result is empty, oversized or contains control characters")
+    # Render model content as literal text rather than active Markdown/mentions.
+    fence="~"*max(3,1+max((len(x) for x in re.findall(r"~+",result)),default=0))
+    if len(fence)>200:
+        raise ValueError("Unsupported result formatting")
+    fingerprint=hashlib.sha256(json.dumps([row["repo_id"],row["issue_id"],row["author"],row["prompt"],result],ensure_ascii=False).encode()).hexdigest()
+    body="[Agent OS private result v1: "+fingerprint+"]\n\nUntrusted model output, reviewed for release by owner:\n\n"+fence+"text\n"+result+"\n"+fence
+    return fingerprint,body
+
 def local_preview(job_id):
     if not enabled():
         raise ValueError("Private result delivery is disabled")
@@ -43,15 +55,7 @@ def local_preview(job_id):
     pinned=os.environ.get("AGENT_OS_MAILBOX_REPO_ID")
     if pinned and str(row["repo_id"])!=pinned:
         raise ValueError("Mailbox repository identity changed")
-    result=row["output"]
-    if not isinstance(result,str) or not result.strip() or len(result)>MAX_RESULT or any(ord(x)<32 and x not in "\n\t" for x in result):
-        raise ValueError("Result is empty, oversized or contains control characters")
-    # Render model content as literal text rather than active Markdown/mentions.
-    fence="~"*max(3,1+max((len(x) for x in re.findall(r"~+",result)),default=0))
-    if len(fence)>200:
-        raise ValueError("Unsupported result formatting")
-    fingerprint=hashlib.sha256(json.dumps([row["repo_id"],row["issue_id"],row["author"],row["prompt"],result],ensure_ascii=False).encode()).hexdigest()
-    body="[Agent OS private result v1: "+fingerprint+"]\n\nUntrusted model output, reviewed for release by owner:\n\n"+fence+"text\n"+result+"\n"+fence
+    fingerprint,body=format_result(row)
     return {"job_id":job_id,"repo":repo,"repo_id":row["repo_id"],"issue_id":row["issue_id"],
             "number":row["number"],"author":row["author"],"prompt":row["prompt"],
             "fingerprint":fingerprint,"body":body}
