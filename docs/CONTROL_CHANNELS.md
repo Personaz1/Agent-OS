@@ -20,3 +20,15 @@ Sources:
 - https://developers.openai.com/api/docs/guides/secure-mcp-tunnels
 - https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations
 - https://kilo.ai/docs/gateway/models-and-providers
+
+
+## Opt-in public test acknowledgment
+The local worker can now send a fixed acknowledgment to public Issue #2, using an already-authorized GitHub CLI account with the matching owner ID. It sends only a constant sentence indicating successful nonempty inference, never the model result, private task content, diagnostic detail, account tokens or host paths. It verifies the original issue text and author again and deduplicates acknowledgments. It is off by default.
+
+    gh auth status --hostname github.com
+    AGENT_OS_MAILBOX_RECEIPT=1 bash start.sh --bridge-test
+
+If the earlier public test already succeeded, the existing reviewed job can supply the acknowledgment; no additional inference is needed. The GitHub CLI must be installed and authorized by the owner. Do not copy tokens into Git or ChatGPT. This is a fixed smoke-test receipt, not a general bidirectional task channel. Private result publishing remains unimplemented.
+
+## Local execution and health observability
+Task history now persists the most recent 200 progress events per task. The UI can display the timeline and refresh it while the job runs. Provider cards show observed calls, successful responses, mean successful response time over 24 hours, and last outcome. Up to 2000 observations per provider are retained locally. A configured provider is not necessarily usable; a nonempty answer is not proof of answer quality. Metrics start with new requests after this update; earlier tests are not backfilled.
