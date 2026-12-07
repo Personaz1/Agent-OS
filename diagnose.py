@@ -1,17 +1,33 @@
-"""One real nonconfidential inference smoke test, using the same quota ledger."""
+"""Real opt-in provider health checks, never demo output or paid fallback."""
+import argparse
 import os
 import time
 os.environ["AGENT_OS_DEMO"]="0"
-os.environ["AGENT_OS_KILO_ENABLE"]="1"
 import orchestrator as q
 
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--provider",choices=["ollama","kilo","gemini","groq","openrouter","all"],default="all")
+    args=parser.parse_args()
+    states=q.providers()
+    chosen=[p for p in states if p["id"]==args.provider or (args.provider=="all" and p["enabled"])]
+    messages=[{"role":"system","content":"Reply with the single word READY."},{"role":"user","content":"Public nonconfidential health check."}]
+    failed=not chosen
+    for p in chosen:
+        name=p["id"]
+        if not p["enabled"]:
+            print(name+": DISABLED")
+            failed=True
+            continue
+        start=time.monotonic()
+        cloud=name!="ollama"
+        try:
+            actual,reply=q.route_messages(messages,messages if cloud else None,cloud,only=name)
+            print(f"{actual}: OK ({time.monotonic()-start:.1f}s) — {reply[:120]}")
+        except RuntimeError as exc:
+            print(f"{name}: FAIL ({time.monotonic()-start:.1f}s) — {exc}")
+            failed=True
+    return int(failed)
+
 if __name__=="__main__":
-    messages=[{"role":"system","content":"Reply with the single word READY."},{"role":"user","content":"Health check, nonconfidential."}]
-    start=time.monotonic()
-    try:
-        provider,reply=q.route_messages(messages,messages,True)
-        print(f"Real inference returned from {provider} in {time.monotonic()-start:.1f}s")
-        print(reply[:300])
-    except RuntimeError as exc:
-        print(f"FAIL: {exc}")
-        raise SystemExit(1)
+    raise SystemExit(main())
