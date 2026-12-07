@@ -33,3 +33,8 @@ References:
 - https://github.com/razzant/ouroboros
 - https://github.com/razzant/ouroboros/blob/main/BIBLE.md
 - https://github.com/razzant/ouroboros/blob/main/docs/CHECKLISTS.md
+
+
+## Independent candidate review, first scope
+
+Campaigns are currently limited to editing existing README.md and ordinary Markdown files under docs/. The host treats Hermes stdout as an untrusted submitted candidate, not an attestation of what actually happened in the container. A strict unified diff reconstructor checks allowed paths, exact baseline context, hunk positions, file count and size, rejects missing/ambiguous markers, renames, additions, deletions and symlinks, and reports before/after SHA256 for each reconstructed file. The approved snapshot binding is checked before and after review. Blocked candidates remain visible but are marked failed. Nothing is written or executed by the review step. This supersedes the earlier unrestricted review-only campaign output; protected files are excluded by a deterministic host gate. It does not evaluate factual correctness, build the runtime, establish actual container worktree provenance, or run candidate tests. Independent sandboxed code tests, immutable snapshot storage and deployment approval remain future work.
