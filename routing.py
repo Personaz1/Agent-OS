@@ -71,5 +71,5 @@ def failover_order(providers):
         # Beta(1,1) prior and two 20s pseudo-observations stabilize small samples.
         probability=(successes+1)/(n+2)
         duration=(n*mean+40)/(n+2)
-        return (p["id"]=="pollinations",successes==0,-probability/duration,p["id"])
+        return (successes==0,p["id"]=="pollinations",-probability/duration,p["id"])
     return [p["id"] for p in sorted((p for p in providers if eligible(p)),key=priority)]
