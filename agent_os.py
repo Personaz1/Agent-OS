@@ -155,6 +155,11 @@ class JobRequest(BaseModel):
 
 @app.post("/api/jobs")
 def submit_job(item: JobRequest):
+    if not demo_mode.enabled() and not queue.local_enabled():
+        if item.engine not in ("analysis","supervisor") or not item.external:
+            raise HTTPException(422,"Only explicitly authorized cloud text tasks are available")
+        if not any(p["enabled"] for p in queue.providers()):
+            raise HTTPException(503,"No configured free cloud provider available")
     try:
         return {"id":queue.enqueue(item.project,item.prompt,external=item.external,engine=item.engine)}
     except ValueError as exc:
@@ -162,6 +167,8 @@ def submit_job(item: JobRequest):
 
 @app.post("/api/inbox/{item_id}/job")
 def inbox_job(item_id: int):
+    if not demo_mode.enabled() and not queue.local_enabled():
+        raise HTTPException(503,"Private inference disabled; client messages remain local")
     with db() as c:
         row=c.execute("SELECT project,body FROM inbox WHERE id=?",(item_id,)).fetchone()
     if not row:
@@ -277,6 +284,8 @@ def retired_campaign(proposal_id: int):
 
 @app.post("/api/evolution/propose")
 def propose_improvement():
+    if not demo_mode.enabled() and not queue.local_enabled():
+        raise HTTPException(503,"Local-only evolution is paused")
     job=evolution.schedule(manual=True)
     if job is None:
         raise HTTPException(409,"Proposal already pending or daily limit reached")
