@@ -19,6 +19,7 @@ import skill_evaluation
 import skill_statistics
 import skill_lifecycle
 import agent_mailbox
+import mailbox_return
 import asyncio
 from starlette.concurrency import run_in_threadpool
 
@@ -79,7 +80,7 @@ def dashboard():
 @app.get("/api/state")
 def state():
     with db() as c:
-        return {"demo":demo_mode.enabled(),"mailbox":agent_mailbox.status(),"providers":queue.providers(),"jobs":queue.jobs(),"runners":runtime_manager.registry(),"evolution":evolution.status(),"reviews":experience.recent(queue),"skills":procedural_memory.library(queue),"skill_candidates":skill_discovery.discover(queue),"skill_evaluations":skill_evaluation.recent(queue),"skill_statistics":skill_statistics.report(queue),"skill_recommendations":skill_lifecycle.report(queue),"skill_decisions":skill_lifecycle.history(queue),"inbox":[dict(r) for r in c.execute("SELECT * FROM inbox ORDER BY id DESC LIMIT 100")],"contacts":[dict(r) for r in c.execute("SELECT * FROM contacts")]}
+        return {"demo":demo_mode.enabled(),"mailbox":agent_mailbox.status(),"mailbox_return":mailbox_return.status(),"providers":queue.providers(),"jobs":queue.jobs(),"runners":runtime_manager.registry(),"evolution":evolution.status(),"reviews":experience.recent(queue),"skills":procedural_memory.library(queue),"skill_candidates":skill_discovery.discover(queue),"skill_evaluations":skill_evaluation.recent(queue),"skill_statistics":skill_statistics.report(queue),"skill_recommendations":skill_lifecycle.report(queue),"skill_decisions":skill_lifecycle.history(queue),"inbox":[dict(r) for r in c.execute("SELECT * FROM inbox ORDER BY id DESC LIMIT 100")],"contacts":[dict(r) for r in c.execute("SELECT * FROM contacts")]}
 
 @app.post("/api/contacts")
 def contact(item: Contact):
@@ -169,6 +170,27 @@ def cancel_job(job_id: int):
     if not queue.cancel(job_id):
         raise HTTPException(409,"Only queued jobs may be cancelled")
     return {"ok":True}
+
+class MailboxRelease(BaseModel):
+    fingerprint: str = Field(min_length=64,max_length=64)
+
+@app.get("/api/jobs/{job_id}/mailbox-preview")
+def preview_mailbox_result(job_id: int):
+    try:
+        return mailbox_return.preview(job_id)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc))
+    except Exception:
+        raise HTTPException(503,"Mailbox verification failed; nothing sent")
+
+@app.post("/api/jobs/{job_id}/mailbox-release")
+def release_mailbox_result(job_id: int,item: MailboxRelease):
+    try:
+        return mailbox_return.publish(job_id,item.fingerprint)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc))
+    except Exception:
+        raise HTTPException(503,"Delivery not confirmed; inspect original issue before explicit retry")
 
 @app.get("/api/jobs/{job_id}/events")
 def job_events(job_id: int):
