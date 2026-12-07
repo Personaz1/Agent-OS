@@ -1,6 +1,6 @@
 """Read-only end-to-end mailbox diagnostic. Never posts, imports or runs inference."""
 import argparse
-import hashlib
+from contextlib import closing
 import json
 import os
 import sqlite3
@@ -12,7 +12,7 @@ import mailbox_return as delivery
 def local_state(data,issue):
     if not q.DB.is_file():
         return None,None
-    with sqlite3.connect(q.DB.resolve().as_uri()+"?mode=ro",uri=True,timeout=5) as c:
+    with closing(sqlite3.connect(q.DB.resolve().as_uri()+"?mode=ro",uri=True,timeout=5)) as c:
         c.row_factory=sqlite3.Row
         tables={x[0] for x in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         if not {"jobs","mailbox_bindings"}.issubset(tables):
