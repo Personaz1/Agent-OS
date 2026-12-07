@@ -22,6 +22,39 @@ def mode():
         return "private"
     return "disabled"
 
+CLOUD_PROVIDERS=("kilo","gemini","groq","openrouter")
+
+def cloud_enabled():
+    return mode()=="private" and os.environ.get("AGENT_OS_MAILBOX_CLOUD")=="1"
+
+def cloud_binding(c,job):
+    if not cloud_enabled() or job["engine"]!="analysis":
+        return None
+    init_bindings(c)
+    binding=c.execute("SELECT * FROM mailbox_bindings WHERE job_id=?",(job["id"],)).fetchone()
+    if not binding:
+        return None
+    repo=os.environ.get("AGENT_OS_MAILBOX_REPO")
+    pinned=os.environ.get("AGENT_OS_MAILBOX_REPO_ID")
+    if not pinned or str(binding["repo_id"])!=pinned or binding["repo"]!=repo or str(binding["author"])!=os.environ.get("AGENT_OS_MAILBOX_AUTHOR_ID") or job["source"]!=f"github:{repo.lower()}#{binding['number']}":
+        return None
+    return dict(binding)
+
+def authorize_cloud(queue,job):
+    if not job["external"]:
+        return False
+    with queue.db() as c:
+        binding=cloud_binding(c,job)
+    if not binding:
+        return False
+    # Fresh read-only checks before any third-party inference.
+    import mailbox_return
+    mailbox_return.verify_remote({**binding,"prompt":job["prompt"]})
+    return True
+
+def result_provider_valid(row):
+    return row["provider"] in CLOUD_PROVIDERS if row["external"] else row["provider"]=="ollama"
+
 def init_bindings(c):
     c.execute("""CREATE TABLE IF NOT EXISTS mailbox_bindings(
         job_id INTEGER PRIMARY KEY, repo_id INTEGER NOT NULL, issue_id INTEGER NOT NULL,
@@ -57,9 +90,9 @@ def import_issue(repo, issue, public=False, metadata=None):
         c.execute("BEGIN IMMEDIATE")
         if c.execute("SELECT 1 FROM jobs WHERE source=?",(source,)).fetchone():
             return None
-        # Public test exact text is nonconfidential. Private tasks stay local.
+        # Private cloud mode is an explicit owner opt-in for this dedicated mailbox only.
         job=c.execute("INSERT INTO jobs(project,prompt,source,external,created,engine) VALUES(?,?,?,?,strftime('%s','now'),'analysis')",
-                         ("Agent-OS",title+"\n"+body,source,int(public))).lastrowid
+                         ("Agent-OS",title+"\n"+body,source,int(public or (cloud_enabled() and bool(pinned))))).lastrowid
         if not public:
             init_bindings(c)
             c.execute("INSERT INTO mailbox_bindings VALUES(?,?,?,?,?,?)",(job,metadata["id"],issue["id"],repo,number,author))
@@ -101,7 +134,7 @@ def poll():
     return jobs
 
 def status():
-    return {"mode":mode(),"test_issue":TEST_NUMBER if mode()=="public-test" else None,
+    return {"mode":mode(),"cloud":cloud_enabled(),"test_issue":TEST_NUMBER if mode()=="public-test" else None,
             "repo":TEST_REPO if mode()=="public-test" else os.environ.get("AGENT_OS_MAILBOX_REPO") if mode()=="private" else None}
 
 
