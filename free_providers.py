@@ -3,7 +3,11 @@ import os
 import time
 import httpx
 
+ANONYMOUS = {"ovh","horde"}
+
 SPECS = {
+    "ovh": ("https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions", "Qwen3.6-27B", None, 100, 2),
+    "horde": ("https://oai.aihorde.net/v1/chat/completions", "auto (available volunteer model)", None, 30, 1),
     "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
                "gemini-3.5-flash-lite", "GEMINI_API_KEY", 40, 4),
     "groq": ("https://api.groq.com/openai/v1/chat/completions",
@@ -11,6 +15,8 @@ SPECS = {
 }
 
 def enabled(name):
+    if name in ANONYMOUS:
+        return os.environ.get("AGENT_OS_ANONYMOUS_ENABLE")=="1"
     key = SPECS[name][2]
     prefix = "AGENT_OS_" + name.upper()
     return (os.environ.get(prefix+"_ENABLE") == "1"
@@ -46,7 +52,7 @@ def status(queue):
                 "remaining_rolling_24h":left_day,"remaining_rolling_minute":left_min,
                 "limit_rolling_24h":daily,"limit_rolling_minute":minute,
                 "cooldown_until":row[0] if row else None,
-                "mode":"Opt-in free account only; billing must remain disabled"})
+                "mode":"Anonymous; no account or billing credential" if name in ANONYMOUS else "Opt-in free account only; billing must remain disabled"})
     return result
 
 def request(queue, client, name, messages):
@@ -57,9 +63,20 @@ def request(queue, client, name, messages):
     url,model,key,_,_ = SPECS[name]
     with queue.observe_provider(name):
         queue.progress(name+": request sent; awaiting response")
-        r = client.post(url,headers={"Authorization":"Bearer "+os.environ[key]},
-                        json={"model":model,"messages":messages,"max_tokens":2048,
-                              "stream":False})
+        headers={}
+        payload={"model":model,"messages":messages,"max_tokens":1024,"stream":False}
+        if name=="horde":
+            headers={"Authorization":"Bearer 0000000000"}
+            catalog=client.get("https://oai.aihorde.net/v1/models",headers=headers)
+            catalog.raise_for_status()
+            available=[x["id"] for x in catalog.json()["data"] if isinstance(x.get("id"),str) and x["id"]]
+            if not available:
+                raise RuntimeError("No volunteer chat models available")
+            payload["model"]=next((x for x in available if any(t in x.lower() for t in ("qwen","mistral","llama","deepseek","gpt-oss"))),available[0])
+            payload["max_tokens"]=512
+        elif key is not None:
+            headers={"Authorization":"Bearer "+os.environ[key]}
+        r = client.post(url,headers=headers,json=payload,timeout=httpx.Timeout(90.0 if name in ANONYMOUS else 45.0,connect=6.0))
         if r.status_code in (402,429):
             with queue.db() as c:
                 c.execute("INSERT INTO cooldowns VALUES(?,?) ON CONFLICT(pool) DO UPDATE SET until=MAX(until,excluded.until)",
