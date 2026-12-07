@@ -265,6 +265,13 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False, only=None)
         if cloud_messages is None or only=="ollama":
             raise RuntimeError("; ".join(errors) + "; external inference not permitted")
         messages=cloud_messages
+        # The owner may enable the official OpenCode executor as the first cloud route.
+        if only in (None,"opencode-cloud") and free_providers.enabled("opencode-cloud"):
+            try:
+                return free_providers.request(sys.modules[__name__],client,"opencode-cloud",messages)
+            except (httpx.HTTPError,ValueError,KeyError,IndexError,TypeError,RuntimeError) as exc:
+                errors.append("OpenCode: "+(str(exc) if type(exc) is RuntimeError else failure_label(exc)))
+                progress(errors[-1])
         if only in (None,"kilo") and kilo_enabled() and reserve_kilo():
             try:
                 # Intentionally anonymous: never send Kilo credentials or select paid models.
@@ -289,6 +296,8 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False, only=None)
         elif only in (None,"kilo") and kilo_enabled():
             errors.append("Kilo: quota or cooldown")
         for name in free_providers.SPECS:
+            if name=="opencode-cloud":
+                continue
             if only not in (None,name) or not free_providers.enabled(name):
                 continue
             try:
