@@ -58,6 +58,8 @@ def init():
             c.execute("ALTER TABLE jobs ADD COLUMN progress TEXT")
         if "updated" not in {r[1] for r in c.execute("PRAGMA table_info(jobs)")}:
             c.execute("ALTER TABLE jobs ADD COLUMN updated REAL")
+        if "auto_retries" not in {r[1] for r in c.execute("PRAGMA table_info(jobs)")}:
+            c.execute("ALTER TABLE jobs ADD COLUMN auto_retries INTEGER NOT NULL DEFAULT 0")
 
 def enqueue(project, prompt, source="owner", external=False, engine="analysis"):
     if demo_mode.enabled() and (external or engine != "analysis"):
@@ -267,7 +269,7 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False, only=None)
             try:
                 # Intentionally anonymous: never send Kilo credentials or select paid models.
                 with observe_provider("kilo"):
-                    read_timeout=45.0 if free_providers.enabled("ovh") or free_providers.enabled("horde") else 120.0
+                    read_timeout=120.0
                     progress("Kilo: request sent; waiting for response ("+str(int(read_timeout))+"s read timeout)")
                     r=client.post(KILO_URL,timeout=httpx.Timeout(read_timeout,connect=6.0),
                         json={"model":KILO_MODEL,"messages":messages,"max_tokens":2048})
@@ -275,16 +277,14 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False, only=None)
                         with db() as c:
                             c.execute("INSERT INTO cooldowns VALUES('kilo',?) ON CONFLICT(pool) DO UPDATE SET until=MAX(until,excluded.until)",(time.time()+300,))
                     r.raise_for_status()
-                    output=r.json()["choices"][0]["message"]["content"]
-                    if not isinstance(output,str) or not output.strip():
-                        raise ValueError("empty output")
+                    output=free_providers.completion_text(r.json())
                     progress("Kilo: response received")
                     return "kilo",output[:50000]
-            except (httpx.HTTPError,ValueError,KeyError,IndexError,TypeError) as exc:
+            except (httpx.HTTPError,ValueError,KeyError,IndexError,TypeError,RuntimeError) as exc:
                 if isinstance(exc,(httpx.TimeoutException,httpx.NetworkError)):
                     with db() as c:
                         c.execute("INSERT INTO cooldowns VALUES('kilo',?) ON CONFLICT(pool) DO UPDATE SET until=MAX(until,excluded.until)",(time.time()+120,))
-                errors.append("Kilo: "+failure_label(exc))
+                errors.append("Kilo: "+(str(exc) if type(exc) is RuntimeError else failure_label(exc)))
                 progress(errors[-1])
         elif only in (None,"kilo") and kilo_enabled():
             errors.append("Kilo: quota or cooldown")
@@ -309,13 +309,11 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False, only=None)
                 if r.status_code in (402,429):
                     cooldown(300 if r.status_code==429 else 3600)
                 r.raise_for_status()
-                output=r.json()["choices"][0]["message"]["content"]
-                if not isinstance(output,str) or not output.strip():
-                    raise ValueError("empty output")
+                output=free_providers.completion_text(r.json())
                 progress("OpenRouter: response received")
                 return "openrouter",output[:50000]
-        except (httpx.HTTPError,ValueError,KeyError,IndexError,TypeError) as exc:
-            errors.append("OpenRouter: "+failure_label(exc))
+        except (httpx.HTTPError,ValueError,KeyError,IndexError,TypeError,RuntimeError) as exc:
+            errors.append("OpenRouter: "+(str(exc) if type(exc) is RuntimeError else failure_label(exc)))
             progress(errors[-1])
             raise RuntimeError("; ".join(errors+["No paid fallback"])) from None
 
