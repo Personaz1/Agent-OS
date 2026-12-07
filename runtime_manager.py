@@ -1,5 +1,6 @@
 """Run owner-approved coding jobs in disposable, offline Docker containers."""
 import os
+import json
 import re
 import shutil
 import subprocess
@@ -16,9 +17,42 @@ MAX_OUTPUT=500_000
 TIMEOUT=600
 SMOKE_MARKER=b"\n--- AGENT OS SMOKE READY ---\n"
 
+def runtime_config():
+    path=STATE/"hermes-runtime.json"
+    if not path.exists():
+        return {}
+    if path.is_symlink() or not path.is_file() or path.stat().st_mode & 0o077:
+        raise ValueError("Hermes runtime config must be a private regular file (mode 600)")
+    data=json.loads(path.read_text())
+    if not isinstance(data,dict):
+        raise ValueError("Invalid Hermes runtime config")
+    return data
+
+def save_runtime_config(image,model):
+    if not re.fullmatch(r"sha256:[0-9a-f]{64}",image) or not re.fullmatch(r"[A-Za-z0-9_.:/-]{1,100}",model):
+        raise ValueError("Invalid runtime binding")
+    STATE.mkdir(mode=0o700,parents=True,exist_ok=True)
+    fd,tmp=tempfile.mkstemp(prefix=".runtime-",dir=STATE)
+    try:
+        with os.fdopen(fd,"w") as f:
+            json.dump({"image":image,"model":model},f)
+        os.replace(tmp,STATE/"hermes-runtime.json")
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+def runner_model(engine):
+    model=os.environ.get("AGENT_OS_RUNNER_MODEL")
+    if model is None and engine=="hermes":
+        model=runtime_config().get("model")
+    return model or "qwen2.5-coder:3b"
+
 def configured_image(engine):
-    image=os.environ.get("AGENT_OS_"+engine.upper()+"_IMAGE","")
-    return image if re.fullmatch(r"sha256:[0-9a-f]{64}",image) else None
+    image=os.environ.get("AGENT_OS_"+engine.upper()+"_IMAGE")
+    if image is None and engine=="hermes":
+        image=runtime_config().get("image")
+    image=image or ""
+    return image if isinstance(image,str) and re.fullmatch(r"sha256:[0-9a-f]{64}",image) else None
 
 def registry():
     return [{"id":e,"status":("configured" if configured_image(e) and shutil.which("docker") else "setup_required") if e in ENGINES else "planned",
@@ -46,7 +80,7 @@ def build_command(engine,project,name):
     if not image:
         raise RuntimeError("Pin the trusted locally built runtime image by SHA256")
     source,models=mounts(project)
-    model=os.environ.get("AGENT_OS_RUNNER_MODEL","qwen2.5-coder:3b")
+    model=runner_model(engine)
     if not re.fullmatch(r"[A-Za-z0-9_.:/-]{1,100}",model):
         raise ValueError("Invalid local model name")
     return ["docker","run","--rm","-i","--name",name,"--pull","never",
