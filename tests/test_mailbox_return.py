@@ -18,7 +18,7 @@ class PrivateReturnTests(unittest.TestCase):
                      "AGENT_OS_MAILBOX_AUTHOR_ID":"123"})):
             mock.start()
             self.addCleanup(mock.stop)
-        self.repo={"id":1234,"full_name":"owner/mailbox","private":True}
+        self.repo={"id":1234,"full_name":"owner/mailbox","private":True,"visibility":"private"}
         self.issue={"id":5678,"number":1,"title":"[Agent OS] Test","body":"Local task","state":"open","user":{"id":123}}
         self.job=m.import_issue("owner/mailbox",self.issue,metadata=self.repo)
         q.claim()
