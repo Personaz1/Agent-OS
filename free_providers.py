@@ -6,7 +6,7 @@ import httpx
 ANONYMOUS = {"ovh","horde"}
 
 SPECS = {
-    "ovh": ("https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions", "Qwen3.6-27B", None, 100, 2),
+    "ovh": ("https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions", "Qwen3.8-27B", None, 100, 2),
     "horde": ("https://oai.aihorde.net/v1/chat/completions", "auto (available volunteer model)", None, 30, 1),
     "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
                "gemini-3.5-flash-lite", "GEMINI_API_KEY", 40, 4),
@@ -65,8 +65,12 @@ def request(queue, client, name, messages):
         queue.progress(name+": request sent; awaiting response")
         headers={}
         payload={"model":model,"messages":messages,"max_tokens":1024,"stream":False}
-        if name=="horde":
-            headers={"Authorization":"Bearer 0000000000"}
+        if name=="ovh":
+            # Documented non-reasoning mode avoids spending the output budget on hidden reasoning.
+            payload["reasoning_effort"]="none"
+            payload["max_tokens"]=2048
+        elif name=="horde":
+            headers={"Authorization":"Bearer 0000000000","X-Title":"Agent OS"}
             catalog=client.get("https://oai.aihorde.net/v1/models",headers=headers)
             catalog.raise_for_status()
             available=[x["id"] for x in catalog.json()["data"] if isinstance(x.get("id"),str) and x["id"]]
@@ -82,8 +86,28 @@ def request(queue, client, name, messages):
                 c.execute("INSERT INTO cooldowns VALUES(?,?) ON CONFLICT(pool) DO UPDATE SET until=MAX(until,excluded.until)",
                           (name,time.time()+(3600 if r.status_code==402 else 300)))
         r.raise_for_status()
-        reply = r.json()["choices"][0]["message"]["content"]
-        if not isinstance(reply,str) or not reply.strip():
-            raise ValueError("empty response")
+        reply = completion_text(r.json())
         queue.progress(name+": response received")
         return name,reply[:50000]
+
+
+def completion_text(data):
+    """Return final assistant content, never reasoning or tool calls."""
+    try:
+        choice=data["choices"][0]
+        message=choice["message"]
+        reason=choice.get("finish_reason")
+        reply=message.get("content")
+    except (KeyError,IndexError,TypeError,AttributeError):
+        raise RuntimeError("Invalid completion envelope") from None
+    if not isinstance(reply,str) or not reply.strip():
+        if reason=="length":
+            raise RuntimeError("Token limit reached before final answer")
+        if message.get("reasoning_content") or message.get("reasoning"):
+            raise RuntimeError("Reasoning-only response; no final answer")
+        raise RuntimeError("Empty final answer")
+    if reason=="length":
+        raise RuntimeError("Incomplete answer: token limit")
+    if reason not in (None,"stop"):
+        raise RuntimeError("Non-final completion")
+    return reply
