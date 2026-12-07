@@ -381,21 +381,10 @@ def work_once():
         elif job["engine"]=="supervisor":
             provider,output=supervisor.run(job,route_messages,progress,providers=providers)
         else:
-            if job["source"]=="evolution-campaign":
-                import campaign
-                campaign.verify(sys.modules[__name__],job)
-            elif job["source"]!="owner" or job["external"]:
+            if job["source"]!="owner" or job["external"]:
                 raise RuntimeError("Coding runtime requires explicit owner authorization")
             provider=job["engine"]
             output=runtime_manager.run(provider,job["project"],job["prompt"])
-            if job["source"]=="evolution-campaign":
-                progress("Campaign: independent candidate reconstruction")
-                report,output=campaign.review_output(sys.modules[__name__],job,output)
-                if report["status"]!="candidate_validated":
-                    progress("Campaign: candidate blocked")
-                    finish(job["id"],provider,output,error="Candidate review blocked: "+report["reason"])
-                    return True
-                progress("Campaign: documentation candidate validated; owner review required")
         progress("Worker: result ready for review")
         finish(job["id"],provider,output)
     except Exception as exc:
@@ -438,7 +427,8 @@ if __name__=="__main__":
                     print("Mailbox poll failed; retry later",flush=True)
                 next_mailbox_check=time.monotonic()+60
             if time.monotonic()>=next_evolution_check:
-                evolution.schedule()
+                if local_enabled() or demo_mode.enabled():
+                    evolution.schedule()
                 next_evolution_check=time.monotonic()+60
             if work_once():
                 try:
