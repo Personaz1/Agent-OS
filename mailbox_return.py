@@ -47,8 +47,8 @@ def local_preview(job_id):
         sent=c.execute("SELECT 1 FROM private_mailbox_deliveries WHERE job_id=?",(job_id,)).fetchone()
     if sent:
         raise ValueError("Result already delivered")
-    if not row or row["state"]!="review" or row["external"] or row["engine"]!="analysis" or row["provider"]!="ollama":
-        raise ValueError("Only newly bound private local analysis results are eligible")
+    if not row or row["state"]!="review" or row["engine"]!="analysis" or not m.result_provider_valid(row):
+        raise ValueError("Only bound private mailbox analysis results are eligible")
     repo=row["repo"]
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",repo) or repo!=os.environ.get("AGENT_OS_MAILBOX_REPO") or row["source"]!=f"github:{repo.lower()}#{row['number']}" or str(row["author"])!=os.environ.get("AGENT_OS_MAILBOX_AUTHOR_ID"):
         raise ValueError("Mailbox configuration changed")
@@ -120,7 +120,7 @@ def status():
     init()
     with q.db() as c:
         rows=c.execute("""SELECT b.job_id FROM mailbox_bindings b JOIN jobs j ON j.id=b.job_id
-            WHERE b.repo=? AND j.state='review' AND j.provider='ollama' AND j.external=0
+            WHERE b.repo=? AND j.state='review' AND ((j.external=0 AND j.provider='ollama') OR (j.external=1 AND j.provider IN ('kilo','gemini','groq','openrouter')))
             AND j.engine='analysis' AND NOT EXISTS(SELECT 1 FROM private_mailbox_deliveries d WHERE d.job_id=b.job_id)
             ORDER BY b.job_id DESC LIMIT 100""",(os.environ["AGENT_OS_MAILBOX_REPO"],)).fetchall()
         sent=c.execute("SELECT job_id,comment_id FROM private_mailbox_deliveries ORDER BY job_id DESC LIMIT 100").fetchall()
