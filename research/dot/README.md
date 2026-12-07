@@ -23,3 +23,34 @@ The CLI contracts document supported noninteractive patterns, not validated inst
 ### HTTP diagnostics (2026-12-07 follow-up)
 
 Status and `retry_after_s` remain available when a gateway returns HTML, an empty body, a truncated/oversize response, or malformed JSON. Both standard Retry-After formats (seconds and HTTP-date) are supported. `body_state` reports parsing separately; a malformed HTTP 200 must not be interpreted as a verified empty model catalog or successful inference. Regression tests do not send HTTP requests.
+
+### Anonymous tool-call round-trip
+
+See [tool-roundtrip.json](tool-roundtrip.json) for model-specific sanitized evidence
+and [tool_roundtrip.py](tool_roundtrip.py) for the opt-in experiment. The prompt requires
+one synthetic addition call with fixed typed data; the model has no shell, filesystem,
+network tool, or other action. The script rejects missing/multiple calls, unexpected
+tool names, duplicate JSON keys, extra/missing arguments and unsafe call IDs. A validated
+call is answered with an unpredictable local receipt under the same call ID; the final turn
+must reproduce that receipt exactly and not emit another call. Recorded evidence retains
+the receipt hash, not the raw model output or IDs. One observed run tests compatibility,
+not uptime, agent quality, or task success at scale.
+
+The experiment never sends an API key, invokes no provider-hosted tools, follows no
+redirects and never pays or retries automatically. It allows a maximum of two explicit
+requests per route following an anonymous live catalog check; Pollinations Classic waits
+46 seconds between requests. These tools are for synthetic and approved public data only.
+Do not infer model-level support from a vendor's catalog flag, or use one route's result
+as approval for its other models. The research registry does not enable any route.
+
+| Route | Tested model | Tool turn | Result turn | Cost evidence |
+|---|---|---:|---:|---|
+| Kilo | `nvidia/nemotron-3.5-lightning:free` | 5.550 s | 6.550 s | Reported $0 for both requests |
+| Pollinations Classic | `openai-fast` | 7.369 s | 6.586 s | Anonymous, no payment path; API did not report cost |
+
+Both passed the strict tool and final receipt checks once. Times exclude catalog and
+the mandatory rate-limit gap (46 s in the second route). For this two-turn pattern,
+Kilo is the better first candidate for eligible, non-sensitive traffic; its documented
+IP ceiling is not a guarantee of upstream availability. Pollinations is a slow reserve,
+not a replacement within the registry's normal 30 s deadline. Neither is production
+approved or auto-enabled. The prior Liquid 429 remains in its own evidence file.

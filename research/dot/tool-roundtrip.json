@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "scope": "one fixed synthetic tool, no credentials or payments; not a benchmark",
+  "observed_date_utc": "2026-12-07",
+  "integration_guidance": {
+    "kilo": "synthetic/public candidate if pinned catalog eligibility persists; prior 429 remains relevant",
+    "pollinations_classic": "best-effort serial reserve; two calls plus wait, not suitable for short tool deadlines",
+    "enable_by_default": false
+  },
+  "runs": [
+    {
+      "auth": "none",
+      "automatic_retries": 0,
+      "catalog_eligible": true,
+      "catalog_gate": {
+        "body_state": "json",
+        "checked_at": "2026-12-07T17:46:22+00:00",
+        "http": 200
+      },
+      "model": "nvidia/nemotron-3.5-lightning:free",
+      "provider": "kilo",
+      "receipt_sha256": "a900d90c8810f45174cd8ed9353a8f7b2e0dc0d6316cf7303606c8a81fee3c68",
+      "status": "roundtrip_verified",
+      "step1": {
+        "arguments_verified": true,
+        "body_state": "json",
+        "checked_at": "2026-12-07T17:46:25+00:00",
+        "cost_usd_reported": 0,
+        "elapsed_ms": 5550,
+        "endpoint": "https://ai-gateway.kilo.ai/api/v1/chat/completions",
+        "error_code": null,
+        "finish_reason": "tool_calls",
+        "http": 200,
+        "limit_scope": null,
+        "retry_after_s": null
+      },
+      "step2": {
+        "body_state": "json",
+        "checked_at": "2026-12-07T17:46:31+00:00",
+        "cost_usd_reported": 0,
+        "elapsed_ms": 6550,
+        "endpoint": "https://ai-gateway.kilo.ai/api/v1/chat/completions",
+        "error_code": null,
+        "exact_receipt": true,
+        "finish_reason": "stop",
+        "http": 200,
+        "limit_scope": null,
+        "no_additional_tool_calls": true,
+        "retry_after_s": null
+      }
+    },
+    {
+      "auth": "none",
+      "automatic_retries": 0,
+      "catalog_eligible": true,
+      "catalog_gate": {
+        "body_state": "json",
+        "checked_at": "2026-12-07T17:46:24+00:00",
+        "http": 200
+      },
+      "model": "openai-fast",
+      "provider": "pollinations_classic",
+      "receipt_sha256": "8861f134305557ca66a90ec5b411aa1c7e97e876af2d065010c06094cfddcf9a",
+      "status": "roundtrip_verified",
+      "step1": {
+        "arguments_verified": true,
+        "body_state": "json",
+        "checked_at": "2026-12-07T17:46:27+00:00",
+        "cost_usd_reported": null,
+        "elapsed_ms": 7369,
+        "endpoint": "https://text.pollinations.ai/v1/chat/completions",
+        "error_code": null,
+        "finish_reason": "tool_calls",
+        "http": 200,
+        "limit_scope": null,
+        "retry_after_s": null
+      },
+      "step2": {
+        "body_state": "json",
+        "checked_at": "2026-12-07T17:47:21+00:00",
+        "cost_usd_reported": null,
+        "elapsed_ms": 6586,
+        "endpoint": "https://text.pollinations.ai/v1/chat/completions",
+        "error_code": null,
+        "exact_receipt": true,
+        "finish_reason": "stop",
+        "http": 200,
+        "limit_scope": null,
+        "no_additional_tool_calls": true,
+        "retry_after_s": null
+      }
+    }
+  ]
+}

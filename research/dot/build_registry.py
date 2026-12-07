@@ -14,6 +14,7 @@ def read(name):
         return list(csv.DictReader(f, delimiter="\t"))
 
 def registry():
+    evidence = json.loads((HERE / "tool-roundtrip.json").read_text())["runs"]
     providers = []
     for row in read("providers.tsv"):
         cls = row["class"]
@@ -25,6 +26,12 @@ def registry():
         row["enabled_by_default"] = False
         row["observed_latency_ms"] = {"kilo": 4103, "pollinations_classic": 6472}.get(row["id"])
         row["quality_benchmark"] = None
+        row["tool_roundtrip_evidence"] = [
+            {"model": run["model"], "status": run["status"],
+             "evidence": "tool-roundtrip.json",
+             "run_scope": "single_synthetic_anonymous_roundtrip"}
+            for run in evidence if run["provider"] == row["id"]
+        ]
         row["would_consider_fallback_after_verification"] = cls in {"anonymous", "recurring", "local"}
         providers.append(row)
     runtimes = []

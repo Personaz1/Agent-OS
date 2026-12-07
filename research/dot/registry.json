@@ -24,11 +24,12 @@
       "endpoint": "https://ai-gateway.kilo.ai/api/v1/chat/completions",
       "credential": "none",
       "example_models": [
-        "liquid/lfm-3-1.7b:free"
+        "liquid/lfm-3-1.7b:free",
+        "nvidia/nemotron-3.5-lightning:free"
       ],
       "quota": "200 requests/h/IP",
       "billing_constraint": "No Authorization; exact current isFree and zero token-price model only",
-      "tool_calling": "Tools advertised; actual tool probe limited (429)",
+      "tool_calling": "Earlier Liquid tool probe 429; Nemotron Lightning complete synthetic cycle verified once",
       "data_and_region": "Synthetic/public inputs only absent endpoint-specific assurances",
       "verification": "probe_see_results",
       "sources": [
@@ -39,6 +40,14 @@
       "enabled_by_default": false,
       "observed_latency_ms": 4103,
       "quality_benchmark": null,
+      "tool_roundtrip_evidence": [
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "status": "roundtrip_verified",
+          "evidence": "tool-roundtrip.json",
+          "run_scope": "single_synthetic_anonymous_roundtrip"
+        }
+      ],
       "would_consider_fallback_after_verification": true
     },
     {
@@ -65,6 +74,7 @@
       "enabled_by_default": false,
       "observed_latency_ms": null,
       "quality_benchmark": null,
+      "tool_roundtrip_evidence": [],
       "would_consider_fallback_after_verification": true
     },
     {
@@ -91,6 +101,7 @@
       "enabled_by_default": false,
       "observed_latency_ms": null,
       "quality_benchmark": null,
+      "tool_roundtrip_evidence": [],
       "would_consider_fallback_after_verification": true
     },
     {
@@ -118,6 +129,7 @@
       "enabled_by_default": false,
       "observed_latency_ms": null,
       "quality_benchmark": null,
+      "tool_roundtrip_evidence": [],
       "would_consider_fallback_after_verification": true
     },
     {
@@ -140,6 +152,7 @@
       "enabled_by_default": false,
       "observed_latency_ms": null,
       "quality_benchmark": null,
+      "tool_roundtrip_evidence": [],
       "would_consider_fallback_after_verification": false
     },
     {
@@ -166,6 +179,7 @@
       "enabled_by_default": false,
       "observed_latency_ms": null,
       "quality_benchmark": null,
+      "tool_roundtrip_evidence": [],
       "would_consider_fallback_after_verification": true
     },
     {
@@ -187,6 +201,7 @@
       "enabled_by_default": false,
       "observed_latency_ms": null,
       "quality_benchmark": null,
+      "tool_roundtrip_evidence": [],
       "would_consider_fallback_after_verification": false
     },
     {
@@ -208,6 +223,7 @@
       "enabled_by_default": false,
       "observed_latency_ms": null,
       "quality_benchmark": null,
+      "tool_roundtrip_evidence": [],
       "would_consider_fallback_after_verification": false
     },
     {
@@ -230,6 +246,7 @@
       "enabled_by_default": false,
       "observed_latency_ms": null,
       "quality_benchmark": null,
+      "tool_roundtrip_evidence": [],
       "would_consider_fallback_after_verification": true
     },
     {
@@ -252,6 +269,7 @@
       "enabled_by_default": false,
       "observed_latency_ms": null,
       "quality_benchmark": null,
+      "tool_roundtrip_evidence": [],
       "would_consider_fallback_after_verification": false
     },
     {
@@ -274,6 +292,7 @@
       "enabled_by_default": false,
       "observed_latency_ms": null,
       "quality_benchmark": null,
+      "tool_roundtrip_evidence": [],
       "would_consider_fallback_after_verification": true
     },
     {
@@ -294,6 +313,7 @@
       "enabled_by_default": false,
       "observed_latency_ms": null,
       "quality_benchmark": null,
+      "tool_roundtrip_evidence": [],
       "would_consider_fallback_after_verification": false
     },
     {
@@ -314,6 +334,7 @@
       "enabled_by_default": false,
       "observed_latency_ms": null,
       "quality_benchmark": null,
+      "tool_roundtrip_evidence": [],
       "would_consider_fallback_after_verification": false
     },
     {
@@ -334,6 +355,7 @@
       "enabled_by_default": false,
       "observed_latency_ms": null,
       "quality_benchmark": null,
+      "tool_roundtrip_evidence": [],
       "would_consider_fallback_after_verification": false
     },
     {
@@ -354,6 +376,7 @@
       "enabled_by_default": false,
       "observed_latency_ms": null,
       "quality_benchmark": null,
+      "tool_roundtrip_evidence": [],
       "would_consider_fallback_after_verification": false
     },
     {
@@ -376,6 +399,7 @@
       "enabled_by_default": false,
       "observed_latency_ms": null,
       "quality_benchmark": null,
+      "tool_roundtrip_evidence": [],
       "would_consider_fallback_after_verification": true
     },
     {
@@ -389,7 +413,7 @@
       ],
       "quota": "100 replies/day/IP; reset midnight UTC; min 45 sec and no parallel calls",
       "billing_constraint": "Classic only; no x402 or modern prepaid API; stop on 402",
-      "tool_calling": "Unknown until a real tool round-trip; no implicit built-ins",
+      "tool_calling": "openai-fast synthetic tool round-trip verified once; no implicit built-ins",
       "data_and_region": "Public synthetic prompts only",
       "verification": "probe_see_results",
       "sources": [
@@ -399,6 +423,14 @@
       "enabled_by_default": false,
       "observed_latency_ms": 6472,
       "quality_benchmark": null,
+      "tool_roundtrip_evidence": [
+        {
+          "model": "openai-fast",
+          "status": "roundtrip_verified",
+          "evidence": "tool-roundtrip.json",
+          "run_scope": "single_synthetic_anonymous_roundtrip"
+        }
+      ],
       "would_consider_fallback_after_verification": true
     },
     {
@@ -420,6 +452,7 @@
       "enabled_by_default": false,
       "observed_latency_ms": null,
       "quality_benchmark": null,
+      "tool_roundtrip_evidence": [],
       "would_consider_fallback_after_verification": true
     },
     {
@@ -442,6 +475,7 @@
       "enabled_by_default": false,
       "observed_latency_ms": null,
       "quality_benchmark": null,
+      "tool_roundtrip_evidence": [],
       "would_consider_fallback_after_verification": false
     },
     {
@@ -462,6 +496,7 @@
       "enabled_by_default": false,
       "observed_latency_ms": null,
       "quality_benchmark": null,
+      "tool_roundtrip_evidence": [],
       "would_consider_fallback_after_verification": false
     },
     {
@@ -483,6 +518,7 @@
       "enabled_by_default": false,
       "observed_latency_ms": null,
       "quality_benchmark": null,
+      "tool_roundtrip_evidence": [],
       "would_consider_fallback_after_verification": false
     },
     {
@@ -503,6 +539,7 @@
       "enabled_by_default": false,
       "observed_latency_ms": null,
       "quality_benchmark": null,
+      "tool_roundtrip_evidence": [],
       "would_consider_fallback_after_verification": false
     },
     {
@@ -523,6 +560,7 @@
       "enabled_by_default": false,
       "observed_latency_ms": null,
       "quality_benchmark": null,
+      "tool_roundtrip_evidence": [],
       "would_consider_fallback_after_verification": true
     },
     {
@@ -544,6 +582,7 @@
       "enabled_by_default": false,
       "observed_latency_ms": null,
       "quality_benchmark": null,
+      "tool_roundtrip_evidence": [],
       "would_consider_fallback_after_verification": true
     }
   ],
