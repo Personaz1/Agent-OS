@@ -2,6 +2,8 @@
 import os
 import fcntl
 import time
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 import httpx
 import opencode_cloud
 
@@ -30,6 +32,24 @@ def enabled(name):
     return (os.environ.get(prefix+"_ENABLE") == "1"
             and os.environ.get(prefix+"_FREE_ACCOUNT_CONFIRMED") == "1"
             and bool(os.environ.get(key)))
+
+def backoff_seconds(response, default=300, now=None):
+    """Honor provider Retry-After (seconds or HTTP date), never shorten the local safety pause."""
+    header=response.headers.get("Retry-After","").strip()
+    if not header:
+        return default
+    try:
+        if header.isascii() and header.isdigit() and len(header)<=10:
+            delay=int(header)
+        else:
+            date=parsedate_to_datetime(header)
+            if date.tzinfo is None:
+                return default
+            import math
+            delay=math.ceil((date-(now or datetime.now(timezone.utc))).total_seconds())
+        return max(default,delay)
+    except (ValueError,TypeError,OverflowError,AttributeError):
+        return default
 
 def remaining(c, name, now):
     _, _, _, daily, minute = SPECS[name]
@@ -119,7 +139,7 @@ def _request(queue, client, name, messages, reserved=False):
         if r.status_code in (402,429):
             with queue.db() as c:
                 c.execute("INSERT INTO cooldowns VALUES(?,?) ON CONFLICT(pool) DO UPDATE SET until=MAX(until,excluded.until)",
-                          (name,time.time()+(86400 if name=="pollinations" and r.status_code==402 else 3600 if r.status_code==402 else 300)))
+                          (name,time.time()+backoff_seconds(r,86400 if name=="pollinations" and r.status_code==402 else 3600 if r.status_code==402 else 300)))
         r.raise_for_status()
         reply = completion_text(r.json())
         queue.progress(name+": response received")
