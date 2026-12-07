@@ -25,7 +25,7 @@ for i in $(seq 1 30); do
   sleep 1
 done
 curl -fsS http://127.0.0.1:11434/api/tags >/dev/null
-hermes chat --safe-mode --ignore-rules --oneshot --in /work/project --provider custom --base-url http://127.0.0.1:11434/v1 --api-key local-only --model "$AGENT_OS_RUNNER_MODEL" --toolsets file,terminal --max-turns 12 --query-file /tmp/owner-task.txt
+hermes --in /work/project chat --safe-mode --ignore-rules --oneshot --source tool --provider custom --base-url http://127.0.0.1:11434/v1 --api-key local-only --model "$AGENT_OS_RUNNER_MODEL" --toolsets file,terminal --max-turns 12 --query-file /tmp/owner-task.txt
 printf '\n--- UNTRUSTED REVIEW DIFF ---\n'
 set +e
 diff -ruN --exclude=.git /input /work/project
