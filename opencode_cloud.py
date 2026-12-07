@@ -4,12 +4,29 @@ import os
 import shutil
 import subprocess
 import uuid
+import time
 
 IMAGE="ghcr.io/anomalyco/opencode@sha256:43f16071bfdb76c734c30d9b93d56cbfd6702846f821ac28ada5d2dc386ba15a"
 MODEL="opencode/deepseek-v4.1-flash-free"
 
+_readiness=(0.0,False)
+
 def enabled():
-    return os.environ.get("AGENT_OS_OPENCODE_ENABLE")=="1" and bool(shutil.which("docker"))
+    """Configured is not ready: require the actual daemon and pinned local image."""
+    global _readiness
+    if os.environ.get("AGENT_OS_OPENCODE_ENABLE")!="1" or not shutil.which("docker"):
+        return False
+    now=time.monotonic()
+    if now<_readiness[0]:
+        return _readiness[1]
+    try:
+        ok=subprocess.run(["docker","image","inspect",IMAGE,"--format","{{.Id}}"],
+                          stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,
+                          stderr=subprocess.DEVNULL,timeout=3).returncode==0
+    except (OSError,subprocess.TimeoutExpired):
+        ok=False
+    _readiness=(now+30,ok)
+    return ok
 
 CONFIG={"model":MODEL,"update":"disable","snapshots":False,
         "permissions":[{"action":"*","resource":"*","effect":"deny"}],
