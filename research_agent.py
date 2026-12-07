@@ -4,12 +4,12 @@ import re
 import sqlite3
 import time
 from datetime import datetime, timezone
-from free_providers import backoff_seconds
+from free_providers import backoff_seconds, KILO_FREE_MODEL, KILO_CATALOG, kilo_catalog_eligible
 import httpx
 from research_digest import select, TOPICS
 
-MODEL="nvidia/nemotron-3.5-lightning:free"
-CATALOG="https://ai-gateway.kilo.ai/api/v1/models"
+MODEL=KILO_FREE_MODEL
+CATALOG=KILO_CATALOG
 TOOL="read_public_research"
 SCHEMA={"type":"function","function":{"name":TOOL,
     "description":"Read up to three public scholarly records in the selected topic, with source IDs and available abstracts.",
@@ -80,14 +80,7 @@ def run(q,job):
         raise RuntimeError("Research requires owner-approved public topic and anonymous Kilo")
     # The model receives only a fixed topic and public records. No chat, private memory, files or host commands.
     with httpx.Client(timeout=httpx.Timeout(30,connect=6),trust_env=False,follow_redirects=False) as client:
-        catalog=client.get(CATALOG)
-        catalog.raise_for_status()
-        eligible=any(m.get("id")==MODEL and m.get("isFree") is True
-            and all((m.get("pricing") or {}).get(k) in ("0","0.0","0.00",0)
-                    and (m.get("pricing") or {}).get(k) is not False for k in ("prompt","completion"))
-            and {"tools","tool_choice"}<=set(m.get("supported_parameters") or [])
-            for m in catalog.json()["data"] if isinstance(m,dict))
-        if not eligible:
+        if not kilo_catalog_eligible(client,tools=True):
             raise RuntimeError("Pinned free tool model not currently verified")
         def request(messages,tool_choice,cap):
             if not q.reserve_kilo():
