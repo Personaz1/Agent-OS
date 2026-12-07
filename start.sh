@@ -20,6 +20,7 @@ elif [ "${1:-}" = "--mailbox-cloud" ]; then
   export AGENT_OS_MAILBOX_PROFILE=1
   export AGENT_OS_MAILBOX_TEST=0
   export AGENT_OS_MAILBOX_CLOUD=1
+  export AGENT_OS_ANONYMOUS_ENABLE=1
   export AGENT_OS_KILO_ENABLE=1
   echo "Mailbox cloud mode: task text may be sent to configured free API providers. No local Ollama required."
 elif [ "${1:-}" = "--mailbox" ]; then
@@ -28,6 +29,7 @@ elif [ "${1:-}" = "--mailbox" ]; then
   export AGENT_OS_MAILBOX_PROFILE=1
   export AGENT_OS_MAILBOX_TEST=0
 elif [ "${1:-}" = "--free" ]; then
+  export AGENT_OS_ANONYMOUS_ENABLE=1
   export AGENT_OS_DEMO=0
   export AGENT_OS_KILO_ENABLE=1
 elif [ "$#" -gt 0 ]; then
