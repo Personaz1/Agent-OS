@@ -40,6 +40,9 @@ def local_preview(job_id):
     repo=row["repo"]
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",repo) or repo!=os.environ.get("AGENT_OS_MAILBOX_REPO") or row["source"]!=f"github:{repo.lower()}#{row['number']}" or str(row["author"])!=os.environ.get("AGENT_OS_MAILBOX_AUTHOR_ID"):
         raise ValueError("Mailbox configuration changed")
+    pinned=os.environ.get("AGENT_OS_MAILBOX_REPO_ID")
+    if pinned and str(row["repo_id"])!=pinned:
+        raise ValueError("Mailbox repository identity changed")
     result=row["output"]
     if not isinstance(result,str) or not result.strip() or len(result)>MAX_RESULT or any(ord(x)<32 and x not in "\n\t" for x in result):
         raise ValueError("Result is empty, oversized or contains control characters")
