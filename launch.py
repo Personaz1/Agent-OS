@@ -19,6 +19,8 @@ def ready():
         return False
 
 def main():
+    import provider_config
+    provider_config.load()
     if ready():
         raise SystemExit("Port 8765 is already serving HTTP; stop existing instance first.")
     processes=[]
