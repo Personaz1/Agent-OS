@@ -11,6 +11,7 @@ import runtime_manager
 import evolution
 import demo_mode
 import identity
+import campaign
 import agent_mailbox
 import asyncio
 from starlette.concurrency import run_in_threadpool
@@ -172,6 +173,29 @@ def retry_job(job_id: int):
     if not queue.retry(job_id):
         raise HTTPException(409,"Only failed text tasks may be retried")
     return {"ok":True}
+
+class CampaignApproval(BaseModel):
+    snapshot_sha: str
+    image: str
+    model: str
+
+@app.get("/api/evolution/campaigns")
+def list_campaigns():
+    return {"campaigns":campaign.status(queue)}
+
+@app.get("/api/evolution/{proposal_id}/preview")
+def preview_campaign(proposal_id: int):
+    try:
+        return campaign.preview(queue,proposal_id)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc))
+
+@app.post("/api/evolution/{proposal_id}/approve")
+def approve_campaign(proposal_id: int,item: CampaignApproval):
+    try:
+        return {"id":campaign.approve(queue,proposal_id,item.snapshot_sha,item.image,item.model)}
+    except ValueError as exc:
+        raise HTTPException(422,str(exc))
 
 @app.post("/api/evolution/propose")
 def propose_improvement():
