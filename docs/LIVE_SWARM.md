@@ -26,7 +26,13 @@ Enter GEMINI_API_KEY and GROQ_API_KEY in the local shell or a trusted local secr
     read -rs 'GEMINI_API_KEY?Gemini key: '; export GEMINI_API_KEY; echo
     read -rs 'GROQ_API_KEY?Groq key: '; export GROQ_API_KEY; echo
 
-Cloud order: Kilo anonymous, Gemini 3.5 Flash-Lite, Groq Qwen 3.8 27B, OpenRouter free. Disabled and exhausted pools are skipped. Explicit cloud routing does not transmit private profile/history; client jobs remain local. Each provider has local rolling limits; these are not provider quota estimates. No account rotation. Remove the enable flags to disable an adapter.
+Single-call cloud fallback order: Kilo anonymous, Gemini 3.5 Flash-Lite, Groq Qwen 3.8 27B, OpenRouter free. The supervisor uses role-specific preferences instead: Groq planner, distinct available providers for three workers, and a reviewer different from the planner where possible. Disabled, exhausted and cooling-down pools are skipped; a failing preferred provider falls back to another eligible pool. These preferences are heuristic, not validated quality rankings. Explicit cloud routing does not transmit private profile/history; client jobs remain local. Each provider has local rolling limits; these are not provider quota estimates. No account rotation. Remove the enable flags to disable an adapter.
+
+## One-time local setup
+
+    bash start.sh --setup
+
+The interactive wizard requests Gemini, Groq and OpenRouter keys only after explicit free-account confirmation. Enter skips a provider, r removes a saved key. The private file ~/.agent-os/provider-credentials.json is mode 0600, outside Git, and is plaintext (not a keychain). Launch and diagnostics load it automatically. No existing Hermes/OpenClaw credentials are inspected or copied. To change configuration, stop and run the wizard again.
 
 ## Actual verification
 
