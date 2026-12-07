@@ -84,7 +84,8 @@ def library(q):
             for row in c.execute("SELECT * FROM procedural_versions WHERE skill_id=? ORDER BY version DESC LIMIT 30",(skill["id"],)).fetchall():
                 ok=valid(c,row,skill["project"])
                 # Revoked evidence is no longer exposed as reusable memory.
-                versions.append({"version":row["version"],"review_job":row["review_job"],"created":row["created"],"valid":ok,"body":row["body"] if ok else None})
+                supporting=[r[0] for r in c.execute("SELECT review_job FROM procedural_evidence WHERE skill_id=? AND version=? ORDER BY review_job",(skill["id"],row["version"]))]
+                versions.append({"version":row["version"],"review_job":row["review_job"],"supporting_jobs":supporting or [row["review_job"]],"created":row["created"],"valid":ok,"body":row["body"] if ok else None})
             active=c.execute("SELECT * FROM procedural_versions WHERE skill_id=? AND version=?",(skill["id"],skill["active_version"])).fetchone()
             result.append({**dict(skill),"usable":bool(active and valid(c,active,skill["project"])),"versions":versions})
         return result
