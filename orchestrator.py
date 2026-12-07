@@ -10,6 +10,7 @@ import runtime_manager
 import demo_mode
 import supervisor
 import free_providers
+import routing
 import sys
 
 STATE = Path(os.environ.get("AGENT_OS_STATE", "~/.agent-os")).expanduser()
@@ -236,6 +237,8 @@ def run_job(job):
             raise RuntimeError("Mailbox cloud authorization could not be verified") from None
         if not allowed_cloud:
             raise RuntimeError("Mailbox cloud mode disabled or binding changed")
+        if allowed_cloud and job["prompt"]==agent_mailbox.PROBE_PROMPT:
+            return "provider-probe",free_providers.probe(sys.modules[__name__])
     return route_messages(messages, messages if allowed_cloud else None, allowed_cloud)
 
 def route_messages(messages, cloud_messages=None, prefer_cloud=False, only=None):
@@ -243,6 +246,15 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False, only=None)
         raise ValueError("Unknown provider")
     if demo_mode.enabled():
         return "demo",demo_mode.respond(messages[0]["content"],messages[-1]["content"])
+    if prefer_cloud and cloud_messages is not None and only is None and os.environ.get("AGENT_OS_ANONYMOUS_ENABLE")=="1":
+        errors=[]
+        candidates=routing.failover_order(providers())
+        for candidate in candidates:
+            try:
+                return route_messages(messages,cloud_messages,True,only=candidate)
+            except RuntimeError as exc:
+                errors.append(candidate+": "+str(exc).split(";")[0][:160])
+        raise RuntimeError("; ".join(errors+["No other eligible free provider available"]))
     # Local first unless the owner explicitly selects the cloud route. Only owner-submitted, explicitly opt-in text may leave host.
     errors=[]
     with httpx.Client(timeout=httpx.Timeout(45.0,connect=6.0),trust_env=False,follow_redirects=False) as client:
