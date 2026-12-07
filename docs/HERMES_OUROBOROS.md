@@ -1,0 +1,35 @@
+# Hermes and Ouroboros integration
+
+Hermes is an actual CLI runner, not an LLM role. Agent OS uses an independently reviewed, locally built image, with the upstream one-shot CLI and only file/terminal toolsets. It does not reuse the owner's existing ~/.hermes, tokens, skills, MCP, active sessions, or subscriptions. It has no network, host shell, Docker socket or live repository mount. The selected model runs through Ollama inside the same disposable container. Output and diff are untrusted; no apply, commit, push or deployment.
+
+## Setup (explicit owner action)
+
+Review the official Hermes and Ollama container releases. Pick exact digest-pinned images supporting your platform. Dockerfile.hermes deliberately has no default image tag. With HERMES_IMAGE and OLLAMA_IMAGE set to reviewed repository@sha256:... references, build:
+
+    docker build -f runtime/Dockerfile.hermes --build-arg HERMES_IMAGE="$HERMES_IMAGE" --build-arg OLLAMA_IMAGE="$OLLAMA_IMAGE" -t agent-os-hermes:reviewed runtime
+    export AGENT_OS_HERMES_IMAGE="$(docker image inspect --format '{{.Id}}' agent-os-hermes:reviewed)"
+
+Prepare ~/.agent-os/models with an owner-reviewed local Ollama model directory and set AGENT_OS_RUNNER_MODEL to an installed tool-capable model. Prepare an owner-reviewed snapshot in ~/.agent-os/snapshots/Agent-OS. Do not copy .git, credentials, personal files or dependency directories. Start Agent OS with the environment above and choose Hermes / offline in Tasks.
+
+The first useful smoke test is a tiny disposable snapshot containing a README; ask Hermes to edit that file only, and inspect its output and diff. The Dockerfile and CLI contract are based on current upstream documentation but have not been built or executed on macOS/arm64. Compatibility of the upstream binary/library paths, tool calls, memory limits and model must be verified before trusting it. The offline unit tests check command construction and policy, not actual inference.
+
+## Ouroboros-inspired development campaigns
+
+Reference: razzant/ouroboros, not Q00. We adopt durable identity, reviewed intentions and snapshot-bound changes, not all of its runtime or permission modes.
+
+1. Evolution Lab proposes an improvement based on measured operational evidence.
+2. Owner reads the proposal and selects Campaign Hermes.
+3. Preview binds the reviewed snapshot SHA256, exact local image ID and model name.
+4. Approval queues one isolated Hermes campaign. Duplicate approvals and concurrent campaigns are denied.
+5. The worker rechecks the binding immediately before dispatch.
+6. Hermes produces a review-only diff from its disposable copy. Human inspection and independent tests are still required. Do not apply a diff merely because Hermes claims tests passed.
+
+This is not yet a full autonomous self-modification system. Source snapshots are owner-prepared, not immutable against concurrent host writes. The model name does not bind the model weight digest. Protected-file instructions in the prompt are advisory within the disposable copy; no patch is automatically applied. A deterministic protected-path diff gate, isolated independent test execution, rollback and exact immutable snapshot/weight binding are next milestones. Upstream code is not automatically downloaded, installed or trusted.
+
+References:
+- https://hermes-agent.nousresearch.com/docs/reference/cli-commands
+- https://hermes-agent.nousresearch.com/docs/reference/toolsets-reference
+- https://hermes-agent.nousresearch.com/docs/user-guide/docker
+- https://github.com/razzant/ouroboros
+- https://github.com/razzant/ouroboros/blob/main/BIBLE.md
+- https://github.com/razzant/ouroboros/blob/main/docs/CHECKLISTS.md
