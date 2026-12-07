@@ -1,6 +1,48 @@
 """Role-aware routing with bounded operational adaptation, not model-quality claims."""
 import math
 import time
+from contextvars import ContextVar
+from threading import Lock
+
+# Shared across the copied worker contexts; counts reserved inference attempts.
+# Deadlines gate admission, not cancellation of an already in-flight HTTP request.
+CURRENT_BUDGET=ContextVar("inference_budget",default=None)
+BUDGETS={"analysis":(3,90),"research":(2,90),"supervisor":(7,150)}
+
+class AttemptBudget:
+    def __init__(self,limit,seconds):
+        self.limit=limit
+        self.deadline=time.monotonic()+seconds
+        self.used=0
+        self.lock=Lock()
+
+    def reserve(self):
+        with self.lock:
+            if self.used>=self.limit or time.monotonic()>=self.deadline:
+                return False
+            self.used+=1
+            return True
+
+    def can_start(self):
+        with self.lock:
+            return self.used<self.limit and time.monotonic()<self.deadline
+
+    def snapshot(self):
+        with self.lock:
+            return self.used,self.limit
+
+def reserve_attempt():
+    budget=CURRENT_BUDGET.get()
+    return budget is None or budget.reserve()
+
+def can_start():
+    budget=CURRENT_BUDGET.get()
+    return budget is None or budget.can_start()
+
+def check_time():
+    budget=CURRENT_BUDGET.get()
+    if budget is not None and time.monotonic()>=budget.deadline:
+        raise RuntimeError("Task admission deadline reached")
 
 ROLE_ORDER={
     "planner":("groq","kilo","gemini","openrouter"),
