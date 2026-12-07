@@ -9,6 +9,7 @@ import httpx
 import runtime_manager
 import demo_mode
 import supervisor
+import routing
 import free_providers
 import sys
 
@@ -138,7 +139,7 @@ def observe_provider(pool):
 
 def provider_health(pool):
     with db() as c:
-        summary=c.execute("SELECT COUNT(*) AS calls,COALESCE(SUM(ok),0) AS successes,AVG(CASE WHEN ok=1 THEN duration END) AS mean_seconds FROM provider_observations WHERE pool=? AND at>?",(pool,time.time()-86400)).fetchone()
+        summary=c.execute("SELECT COUNT(*) AS calls,COALESCE(SUM(ok),0) AS successes,AVG(CASE WHEN ok=1 THEN duration END) AS mean_seconds,AVG(duration) AS mean_attempt_seconds FROM provider_observations WHERE pool=? AND at>?",(pool,time.time()-86400)).fetchone()
         last=c.execute("SELECT at,ok,outcome,duration FROM provider_observations WHERE pool=? ORDER BY id DESC LIMIT 1",(pool,)).fetchone()
     return {**dict(summary),"last":dict(last) if last else None}
 
@@ -243,6 +244,14 @@ def route_messages(messages, cloud_messages=None, prefer_cloud=False, only=None)
         raise ValueError("Unknown provider")
     if demo_mode.enabled():
         return "demo",demo_mode.respond(messages[0]["content"],messages[-1]["content"])
+    if prefer_cloud and cloud_messages is not None and only is None:
+        errors=[]
+        for candidate in routing.failover_order(providers()):
+            try:
+                return route_messages(messages,cloud_messages,True,only=candidate)
+            except RuntimeError as exc:
+                errors.append(candidate+": "+str(exc).split(";")[0][:160])
+        raise RuntimeError("; ".join(errors+["No other eligible free provider available"]))
     # Local first unless the owner explicitly selects the cloud route. Only owner-submitted, explicitly opt-in text may leave host.
     errors=[]
     with httpx.Client(timeout=httpx.Timeout(45.0,connect=6.0),trust_env=False,follow_redirects=False) as client:
