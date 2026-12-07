@@ -279,7 +279,7 @@ def work_once():
         if job["engine"]=="analysis":
             provider,output=run_job(job)
         elif job["engine"]=="supervisor":
-            provider,output=supervisor.run(job,route_messages,progress)
+            provider,output=supervisor.run(job,route_messages,progress,providers=providers)
         else:
             provider=job["engine"]
             output=runtime_manager.run(provider,job["project"],job["prompt"])
