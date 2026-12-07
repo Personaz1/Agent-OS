@@ -41,3 +41,14 @@ Private mailbox intake now records the numeric repository and issue IDs, owner I
 Only a completed, local Ollama analysis job imported from the bound private mailbox can be released. In the task card, open the GitHub preview, review the entire exact comment and destination, then explicitly confirm publication. The backend checks the original issue contents, numeric IDs, author, open state, repository identity and explicit private visibility again, and binds approval to a SHA-256 fingerprint of the original request and exact result. Comments contain the bounded model result as literal fenced text; there is no automatic secret detection or redaction. Oversized results are rejected, not silently truncated. The owner must inspect all contents before release. Local state records the confirmed GitHub comment ID; an explicit retry can reconcile a matching comment after an ambiguous response. No automatic retry or posting of unrelated tasks, client data, credentials, history or public results.
 
 Repository visibility or permissions can change after a check or after publication; GitHub does not provide an atomic conditional private-only comment operation. Use a dedicated private repository with restricted membership and visibility management. The full result will persist in GitHub and be accessible to authorized collaborators and integrations. The code does not create a repository, provision credentials, connect the ChatGPT GitHub integration to it, or execute remote commands. Live delivery has not been tested; CI uses mocks. The fixed public smoke-test receipt remains separate.
+
+
+## Saved private mailbox profile
+
+After the owner creates a dedicated private personal repository with Issues enabled and authenticates gh to github.com, configure it once:
+
+    .venv/bin/python mailbox_config.py --repo OWNER/PRIVATE-REPO --allow-return
+    .venv/bin/python mailbox_config.py --check
+    bash start.sh --mailbox
+
+The setup probes account identity, repository ownership, numeric ID, explicit private visibility, and issue read access. It stores only the repository binding and return preference in a mode-0600 local JSON file. It does not create repositories, save tokens, test comment-write permission, post comments, or change GitHub access. Omit --allow-return for intake only. The saved profile is loaded by the dedicated launcher mode, revalidated at startup, and checked during subsequent polling and result release. Existing environment-based configuration remains supported. The live private mailbox and connector access still require owner setup and a round-trip test.
