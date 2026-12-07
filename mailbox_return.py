@@ -1,7 +1,4 @@
-"""Explicit owner-reviewed private mailbox result delivery.
-
-No automatic publication or general remote execution. The public test is separate.
-"""
+"""Private mailbox result delivery: manual by default, opt-in text-only automatic return."""
 import fcntl
 import hashlib
 import json
@@ -13,6 +10,10 @@ import agent_mailbox as m
 import orchestrator as q
 
 MAX_RESULT=12000
+AUTO_PREFIX="[Agent OS] [AUTO] "
+
+def auto_enabled():
+    return enabled() and m.cloud_enabled() and bool(os.environ.get("AGENT_OS_MAILBOX_REPO_ID")) and os.environ.get("AGENT_OS_MAILBOX_AUTO_RETURN")=="1"
 
 def enabled():
     return m.mode()=="private" and os.environ.get("AGENT_OS_MAILBOX_RETURN")=="1"
@@ -34,7 +35,8 @@ def format_result(row):
     if len(fence)>200:
         raise ValueError("Unsupported result formatting")
     fingerprint=hashlib.sha256(json.dumps([row["repo_id"],row["issue_id"],row["author"],row["prompt"],result],ensure_ascii=False).encode()).hexdigest()
-    body="[Agent OS private result v1: "+fingerprint+"]\n\nUntrusted model output, reviewed for release by owner:\n\n"+fence+"text\n"+result+"\n"+fence
+    notice=("Untrusted model output; task designated for automatic return, not independently reviewed:" if row["prompt"].startswith(AUTO_PREFIX) else "Untrusted model output, reviewed for release by owner:")
+    body="[Agent OS private result v1: "+fingerprint+"]\n\n"+notice+"\n\n"+fence+"text\n"+result+"\n"+fence
     return fingerprint,body
 
 def local_preview(job_id):
@@ -114,6 +116,31 @@ def publish(job_id,fingerprint):
             c.execute("INSERT INTO private_mailbox_deliveries VALUES(?,?,?,?)",(job_id,fingerprint,comment_id,time.time()))
     return {"comment_id":comment_id,"reconciled":bool(existing)}
 
+def auto_publish_pending():
+    """Only explicit AUTO, cloud text analysis, pinned private repo; no host tools."""
+    if not auto_enabled():
+        return 0
+    init()
+    with q.db() as c:
+        candidates=c.execute("""SELECT j.* FROM jobs j JOIN mailbox_bindings b ON b.job_id=j.id
+            WHERE b.repo=? AND j.state='review' AND j.engine='analysis' AND j.external=1
+            AND j.prompt LIKE ? AND NOT EXISTS(SELECT 1 FROM private_mailbox_deliveries d WHERE d.job_id=j.id)
+            ORDER BY j.id LIMIT 20""",(os.environ["AGENT_OS_MAILBOX_REPO"],AUTO_PREFIX+"%")).fetchall()
+        jobs=[row["id"] for row in candidates if row["prompt"].startswith(AUTO_PREFIX)
+              and m.result_provider_valid(row) and m.cloud_binding(c,row)]
+    count=0
+    for job_id in jobs[:3]:
+        try:
+            item=local_preview(job_id)
+            if not auto_enabled() or not item["prompt"].startswith(AUTO_PREFIX):
+                continue
+            publish(job_id,item["fingerprint"])
+            count+=1
+            print(f"Mailbox: automatic result delivered for job {job_id}",flush=True)
+        except Exception:
+            print(f"Mailbox: automatic delivery blocked for job {job_id}; result retained",flush=True)
+    return count
+
 def status():
     if not enabled():
         return {"enabled":False,"eligible":[],"sent":[]}
@@ -124,4 +151,4 @@ def status():
             AND j.engine='analysis' AND NOT EXISTS(SELECT 1 FROM private_mailbox_deliveries d WHERE d.job_id=b.job_id)
             ORDER BY b.job_id DESC LIMIT 100""",(os.environ["AGENT_OS_MAILBOX_REPO"],)).fetchall()
         sent=c.execute("SELECT job_id,comment_id FROM private_mailbox_deliveries ORDER BY job_id DESC LIMIT 100").fetchall()
-    return {"enabled":True,"eligible":[r[0] for r in rows],"sent":[dict(r) for r in sent]}
+    return {"enabled":True,"auto_enabled":auto_enabled(),"eligible":[r[0] for r in rows],"sent":[dict(r) for r in sent]}
