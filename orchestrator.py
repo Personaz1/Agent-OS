@@ -148,7 +148,7 @@ def recover_interrupted():
 def retry(job_id):
     init()
     with db() as c:
-        return c.execute("UPDATE jobs SET state='queued',started=NULL,finished=NULL,provider=NULL,output=NULL,error=NULL,progress=NULL,updated=? WHERE id=? AND state='failed' AND engine IN ('analysis','supervisor')",(time.time(),job_id)).rowcount==1
+        return c.execute("UPDATE jobs SET state='queued',started=NULL,finished=NULL,provider=NULL,output=NULL,error=NULL,progress=NULL,updated=? WHERE id=? AND state='failed' AND engine IN ('analysis','supervisor') AND source!='skill-evaluation'",(time.time(),job_id)).rowcount==1
 
 def cancel(job_id):
     init()
@@ -331,7 +331,10 @@ def work_once():
             if lessons:
                 job={**job,"prompt":job["prompt"]+lessons}
                 progress("Worker: loaded project-local reviewed lessons")
-        if job["engine"]=="analysis":
+        if job["source"]=="skill-evaluation":
+            import skill_evaluation
+            provider,output=skill_evaluation.run(sys.modules[__name__],job)
+        elif job["engine"]=="analysis":
             provider,output=run_job(job)
         elif job["engine"]=="supervisor":
             provider,output=supervisor.run(job,route_messages,progress,providers=providers)
