@@ -21,6 +21,11 @@ def ready():
 def main():
     import provider_config
     provider_config.load()
+    import mailbox_config
+    try:
+        mailbox_config.load()
+    except Exception:
+        raise SystemExit("Mailbox preflight failed. Run mailbox_config.py --check.") from None
     if ready():
         raise SystemExit("Port 8765 is already serving HTTP; stop existing instance first.")
     processes=[]
