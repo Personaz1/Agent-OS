@@ -55,7 +55,7 @@ def current_binding():
     image=runtime_manager.configured_image("hermes")
     if not image:
         raise ValueError("Configure the reviewed Hermes image first")
-    return snapshot_digest(source),image,os.environ.get("AGENT_OS_RUNNER_MODEL","qwen2.5-coder:3b")
+    return snapshot_digest(source),image,runtime_manager.runner_model("hermes")
 
 def preview(q,proposal_id):
     if demo_mode.enabled():
