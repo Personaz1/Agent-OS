@@ -1,0 +1,13 @@
+# Build only after explicitly reviewing and selecting digest-pinned upstream images.
+ARG HERMES_IMAGE
+ARG OLLAMA_IMAGE
+FROM ${OLLAMA_IMAGE} AS ollama
+FROM ${HERMES_IMAGE}
+USER root
+# Ollama's binary and CPU libraries are kept together.
+COPY --from=ollama /bin/ollama /usr/local/bin/ollama
+COPY --from=ollama /usr/lib/ollama /usr/lib/ollama
+COPY hermes-runner.sh /usr/local/bin/agent-os-runner
+RUN chmod 755 /usr/local/bin/agent-os-runner && command -v hermes && command -v diff && command -v curl
+USER 1000:1000
+ENTRYPOINT ["/usr/local/bin/agent-os-runner"]
