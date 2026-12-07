@@ -57,7 +57,7 @@ def verify_remote(item):
     if m.gh_json("user").get("id")!=item["author"]:
         raise PermissionError("GitHub account does not match mailbox owner")
     metadata=m.gh_json("repos/"+item["repo"])
-    if metadata.get("private") is not True or metadata.get("id")!=item["repo_id"] or metadata.get("full_name","").lower()!=item["repo"].lower():
+    if (metadata.get("private") is not True or metadata.get("visibility")!="private") or metadata.get("id")!=item["repo_id"] or metadata.get("full_name","").lower()!=item["repo"].lower():
         raise PermissionError("Mailbox repository identity or privacy changed")
     endpoint=f"repos/{item['repo']}/issues/{item['number']}"
     issue=m.gh_json(endpoint)
