@@ -194,7 +194,7 @@ def status():
     init()
     with q.db() as c:
         rows=c.execute("""SELECT b.job_id FROM mailbox_bindings b JOIN jobs j ON j.id=b.job_id
-            WHERE b.repo=? AND j.state='review' AND ((j.external=0 AND j.provider='ollama') OR (j.external=1 AND j.provider IN ('kilo','gemini','groq','openrouter','ovh','horde','opencode-cloud')))
+            WHERE b.repo=? AND j.state='review' AND ((j.external=0 AND j.provider='ollama') OR (j.external=1 AND j.provider IN ('kilo','gemini','groq','openrouter','ovh','horde','opencode-cloud','pollinations')))
             AND j.engine='analysis' AND NOT EXISTS(SELECT 1 FROM private_mailbox_deliveries d WHERE d.job_id=b.job_id)
             ORDER BY b.job_id DESC LIMIT 100""",(os.environ["AGENT_OS_MAILBOX_REPO"],)).fetchall()
         sent=c.execute("SELECT job_id,comment_id FROM private_mailbox_deliveries ORDER BY job_id DESC LIMIT 100").fetchall()
