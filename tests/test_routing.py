@@ -54,3 +54,52 @@ class RoutingTests(unittest.TestCase):
         for x in p:
             x["health"]={"calls":1,"successes":0,"mean_seconds":None}
         self.assertEqual(routing.order(p,"planner")[0],"groq")
+
+
+    def test_budget_is_shared_by_parallel_workers(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from contextvars import copy_context
+        budget=routing.AttemptBudget(7,150)
+        token=routing.CURRENT_BUDGET.set(budget)
+        try:
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                tasks=[pool.submit(copy_context().run,routing.reserve_attempt) for _ in range(32)]
+                self.assertEqual(sum(f.result() for f in tasks),7)
+            self.assertEqual(budget.snapshot(),(7,7))
+            self.assertFalse(routing.can_start())
+        finally:
+            routing.CURRENT_BUDGET.reset(token)
+
+    def test_expired_budget_rejects_new_reservations(self):
+        budget=routing.AttemptBudget(3,0)
+        token=routing.CURRENT_BUDGET.set(budget)
+        try:
+            self.assertFalse(routing.reserve_attempt())
+            self.assertFalse(routing.can_start())
+            with self.assertRaises(RuntimeError):
+                routing.check_time()
+        finally:
+            routing.CURRENT_BUDGET.reset(token)
+
+    @patch.dict("os.environ",{"AGENT_OS_DEMO":"0"})
+    def test_supervisor_draft_attempts_preserve_review_capacity(self):
+        budget=routing.AttemptBudget(7,150)
+        token=routing.CURRENT_BUDGET.set(budget)
+        calls=[]
+        def route(local,cloud,prefer,only=None):
+            self.assertTrue(routing.reserve_attempt())
+            role=local[0]["content"]
+            calls.append(role)
+            if "Lead planner" in role and sum("Lead planner" in c for c in calls)==1:
+                raise RuntimeError("planner unavailable")
+            if "identify failure modes" in role:
+                raise RuntimeError("risk worker unavailable")
+            return only,"ok"
+        try:
+            _,out=supervisor.run({"project":"Test","prompt":"analyze","source":"owner","external":True},route,providers=pools)
+            self.assertIn("error",json.loads(out)["workers"]["risk"])
+            self.assertEqual(sum("identify failure modes" in c for c in calls),1)
+            self.assertEqual(sum("Lead reviewer" in c for c in calls),1)
+            self.assertLessEqual(budget.snapshot()[0],7)
+        finally:
+            routing.CURRENT_BUDGET.reset(token)
