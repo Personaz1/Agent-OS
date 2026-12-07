@@ -332,6 +332,14 @@ def work_once():
                 raise RuntimeError("Coding runtime requires explicit owner authorization")
             provider=job["engine"]
             output=runtime_manager.run(provider,job["project"],job["prompt"])
+            if job["source"]=="evolution-campaign":
+                progress("Campaign: independent candidate reconstruction")
+                report,output=campaign.review_output(sys.modules[__name__],job,output)
+                if report["status"]!="candidate_validated":
+                    progress("Campaign: candidate blocked")
+                    finish(job["id"],provider,output,error="Candidate review blocked: "+report["reason"])
+                    return True
+                progress("Campaign: documentation candidate validated; owner review required")
         progress("Worker: result ready for review")
         finish(job["id"],provider,output)
     except Exception as exc:
