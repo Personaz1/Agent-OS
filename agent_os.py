@@ -19,6 +19,7 @@ import skill_statistics
 import skill_lifecycle
 import agent_mailbox
 import mailbox_return
+from research_digest import TOPICS
 import asyncio
 from starlette.concurrency import run_in_threadpool
 
@@ -79,7 +80,7 @@ def dashboard():
 @app.get("/api/state")
 def state():
     with db() as c:
-        return {"demo":demo_mode.enabled(),"mailbox":agent_mailbox.status(),"mailbox_return":mailbox_return.status(),"providers":queue.providers(),"jobs":queue.jobs(),"runners":runtime_manager.registry(),"evolution":evolution.status(),"reviews":experience.recent(queue),"skills":procedural_memory.library(queue),"skill_candidates":skill_discovery.discover(queue),"skill_evaluations":skill_evaluation.recent(queue),"skill_statistics":skill_statistics.report(queue),"skill_recommendations":skill_lifecycle.report(queue),"skill_decisions":skill_lifecycle.history(queue),"inbox":[dict(r) for r in c.execute("SELECT * FROM inbox ORDER BY id DESC LIMIT 100")],"contacts":[dict(r) for r in c.execute("SELECT * FROM contacts")]}
+        return {"demo":demo_mode.enabled(),"research":{"topics":list(TOPICS),"available":not demo_mode.enabled() and queue.kilo_enabled() and (queue.STATE/"research.sqlite").is_file()},"mailbox":agent_mailbox.status(),"mailbox_return":mailbox_return.status(),"providers":queue.providers(),"jobs":queue.jobs(),"runners":runtime_manager.registry(),"evolution":evolution.status(),"reviews":experience.recent(queue),"skills":procedural_memory.library(queue),"skill_candidates":skill_discovery.discover(queue),"skill_evaluations":skill_evaluation.recent(queue),"skill_statistics":skill_statistics.report(queue),"skill_recommendations":skill_lifecycle.report(queue),"skill_decisions":skill_lifecycle.history(queue),"inbox":[dict(r) for r in c.execute("SELECT * FROM inbox ORDER BY id DESC LIMIT 100")],"contacts":[dict(r) for r in c.execute("SELECT * FROM contacts")]}
 
 @app.post("/api/contacts")
 def contact(item: Contact):
@@ -155,6 +156,11 @@ class JobRequest(BaseModel):
 
 @app.post("/api/jobs")
 def submit_job(item: JobRequest):
+    if item.engine=="research":
+        if demo_mode.enabled() or not item.external or item.prompt not in TOPICS:
+            raise HTTPException(422,"Choose an approved research topic and authorize public cloud inference")
+        if not queue.kilo_enabled() or not (queue.STATE/"research.sqlite").is_file():
+            raise HTTPException(503,"Research requires Kilo and the public research archive")
     if not demo_mode.enabled() and not queue.local_enabled():
         if item.engine not in ("analysis","supervisor","research") or not item.external:
             raise HTTPException(422,"Only explicitly authorized cloud text tasks are available")
