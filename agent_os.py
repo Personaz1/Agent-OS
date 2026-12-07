@@ -14,6 +14,7 @@ import identity
 import campaign
 import experience
 import procedural_memory
+import skill_discovery
 import agent_mailbox
 import asyncio
 from starlette.concurrency import run_in_threadpool
@@ -75,7 +76,7 @@ def dashboard():
 @app.get("/api/state")
 def state():
     with db() as c:
-        return {"demo":demo_mode.enabled(),"mailbox":agent_mailbox.status(),"providers":queue.providers(),"jobs":queue.jobs(),"runners":runtime_manager.registry(),"evolution":evolution.status(),"reviews":experience.recent(queue),"skills":procedural_memory.library(queue),"inbox":[dict(r) for r in c.execute("SELECT * FROM inbox ORDER BY id DESC LIMIT 100")],"contacts":[dict(r) for r in c.execute("SELECT * FROM contacts")]}
+        return {"demo":demo_mode.enabled(),"mailbox":agent_mailbox.status(),"providers":queue.providers(),"jobs":queue.jobs(),"runners":runtime_manager.registry(),"evolution":evolution.status(),"reviews":experience.recent(queue),"skills":procedural_memory.library(queue),"skill_candidates":skill_discovery.discover(queue),"inbox":[dict(r) for r in c.execute("SELECT * FROM inbox ORDER BY id DESC LIMIT 100")],"contacts":[dict(r) for r in c.execute("SELECT * FROM contacts")]}
 
 @app.post("/api/contacts")
 def contact(item: Contact):
@@ -195,6 +196,13 @@ class SkillActivation(BaseModel):
 def promote_skill(job_id: int,item: SkillPromotion):
     try:
         return procedural_memory.promote(queue,job_id,item.name)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc))
+
+@app.post("/api/skill-candidates/{candidate_id}/approve")
+def approve_skill_candidate(candidate_id: str,item: SkillPromotion):
+    try:
+        return skill_discovery.approve(queue,candidate_id,item.name)
     except ValueError as exc:
         raise HTTPException(422,str(exc))
 
