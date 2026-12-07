@@ -39,7 +39,7 @@ def import_issue(repo, issue, public=False, metadata=None):
         if mode()!="private" or repo!=os.environ.get("AGENT_OS_MAILBOX_REPO"):
             return None
         author=int(os.environ["AGENT_OS_MAILBOX_AUTHOR_ID"])
-        if not metadata or metadata.get("private") is not True or metadata.get("full_name","").lower()!=repo.lower() or type(metadata.get("id")) is not int or type(issue.get("id")) is not int:
+        if not metadata or (metadata.get("private") is not True or metadata.get("visibility")!="private") or metadata.get("full_name","").lower()!=repo.lower() or type(metadata.get("id")) is not int or type(issue.get("id")) is not int:
             return None
     if issue.get("state")!="open" or issue.get("pull_request") or issue.get("user",{}).get("id")!=author:
         return None
