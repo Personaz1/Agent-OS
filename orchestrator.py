@@ -46,6 +46,8 @@ def init():
           id INTEGER PRIMARY KEY, pool TEXT NOT NULL, at REAL NOT NULL);
         CREATE INDEX IF NOT EXISTS attempts_pool_at ON attempts(pool, at);
         CREATE TABLE IF NOT EXISTS cooldowns(pool TEXT PRIMARY KEY, until REAL NOT NULL);
+        CREATE TABLE IF NOT EXISTS job_events(id INTEGER PRIMARY KEY, job_id INTEGER NOT NULL, at REAL NOT NULL, message TEXT NOT NULL);
+        CREATE INDEX IF NOT EXISTS job_events_job ON job_events(job_id,id);
         """)
         c.execute("BEGIN IMMEDIATE")
         if "engine" not in {r[1] for r in c.execute("PRAGMA table_info(jobs)")}:
@@ -97,8 +99,17 @@ def progress(message):
     job_id=CURRENT_JOB.get()
     if job_id is not None:
         with db() as c:
-            c.execute("UPDATE jobs SET progress=?,updated=? WHERE id=? AND state='running'",(message,time.time(),job_id))
+            now=time.time()
+            changed=c.execute("UPDATE jobs SET progress=?,updated=? WHERE id=? AND state='running'",(message,now,job_id)).rowcount
+            if changed:
+                c.execute("INSERT INTO job_events(job_id,at,message) VALUES(?,?,?)",(job_id,now,message[:300]))
+                c.execute("DELETE FROM job_events WHERE job_id=? AND id NOT IN (SELECT id FROM job_events WHERE job_id=? ORDER BY id DESC LIMIT 200)",(job_id,job_id))
     print("Agent OS: "+message,flush=True)
+
+def events(job_id):
+    init()
+    with db() as c:
+        return [dict(r) for r in c.execute("SELECT id,at,message FROM job_events WHERE job_id=? ORDER BY id",(job_id,))]
 
 def recover_interrupted():
     init()
@@ -287,6 +298,7 @@ def work_once():
         finish(job["id"],provider,output)
     except Exception as exc:
         # Never persist raw transport exception (may contain sensitive input).
+        progress("Worker: task failed")
         finish(job["id"],error=str(exc) if type(exc) is RuntimeError else "Worker error")
     finally:
         CURRENT_JOB.reset(token)
