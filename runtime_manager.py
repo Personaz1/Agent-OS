@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 
 STATE=Path(os.environ.get("AGENT_OS_STATE","~/.agent-os")).expanduser().resolve()
-ENGINES=("opencode","kilo")
+ENGINES=("opencode","kilo","hermes")
 CATALOG=("opencode","kilo","cline","goose","hermes","openclaw","codex")
 MAX_OUTPUT=500_000
 TIMEOUT=600
