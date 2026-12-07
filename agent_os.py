@@ -12,6 +12,7 @@ import evolution
 import demo_mode
 import identity
 import campaign
+import experience
 import agent_mailbox
 import asyncio
 from starlette.concurrency import run_in_threadpool
@@ -73,7 +74,7 @@ def dashboard():
 @app.get("/api/state")
 def state():
     with db() as c:
-        return {"demo":demo_mode.enabled(),"mailbox":agent_mailbox.status(),"providers":queue.providers(),"jobs":queue.jobs(),"runners":runtime_manager.registry(),"evolution":evolution.status(),"inbox":[dict(r) for r in c.execute("SELECT * FROM inbox ORDER BY id DESC LIMIT 100")],"contacts":[dict(r) for r in c.execute("SELECT * FROM contacts")]}
+        return {"demo":demo_mode.enabled(),"mailbox":agent_mailbox.status(),"providers":queue.providers(),"jobs":queue.jobs(),"runners":runtime_manager.registry(),"evolution":evolution.status(),"reviews":experience.recent(queue),"inbox":[dict(r) for r in c.execute("SELECT * FROM inbox ORDER BY id DESC LIMIT 100")],"contacts":[dict(r) for r in c.execute("SELECT * FROM contacts")]}
 
 @app.post("/api/contacts")
 def contact(item: Contact):
@@ -103,7 +104,7 @@ async def infer(system,user):
 
 @app.post("/api/chat")
 async def chat(item: Chat):
-    if item.cloud and (demo_mode.enabled() or not (queue.kilo_enabled() or queue.external_enabled())):
+    if item.cloud and (demo_mode.enabled() or not any(p["enabled"] and p["id"] not in ("ollama","demo") for p in queue.providers())):
         raise HTTPException(422,"Free cloud chat is not enabled")
     async with CHAT_LOCK:
         local,cloud=identity.messages(item.text)
@@ -167,6 +168,21 @@ def cancel_job(job_id: int):
 @app.get("/api/jobs/{job_id}/events")
 def job_events(job_id: int):
     return {"events":queue.events(job_id)}
+
+class OutcomeReview(BaseModel):
+    verdict: str
+    lesson: str = Field(default="",max_length=2000)
+
+@app.post("/api/jobs/{job_id}/review")
+def review_job(job_id: int,item: OutcomeReview):
+    try:
+        return {"ok":experience.record(queue,job_id,item.verdict,item.lesson)}
+    except ValueError as exc:
+        raise HTTPException(422,str(exc))
+
+@app.post("/api/jobs/{job_id}/review/revoke")
+def revoke_review(job_id: int):
+    return {"ok":experience.revoke(queue,job_id)}
 
 @app.post("/api/jobs/{job_id}/retry")
 def retry_job(job_id: int):
