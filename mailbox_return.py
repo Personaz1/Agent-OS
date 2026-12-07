@@ -36,6 +36,8 @@ def format_result(row):
         raise ValueError("Unsupported result formatting")
     fingerprint=hashlib.sha256(json.dumps([row["repo_id"],row["issue_id"],row["author"],row["prompt"],result],ensure_ascii=False).encode()).hexdigest()
     notice=("Untrusted model output; task designated for automatic return, not independently reviewed:" if row["prompt"].startswith(AUTO_PREFIX) else "Untrusted model output, reviewed for release by owner:")
+    if row["provider"]=="opencode-cloud":
+        notice+="\nExecution route: OpenCode Cloud (dispatcher metadata)."
     body="[Agent OS private result v1: "+fingerprint+"]\n\n"+notice+"\n\n"+fence+"text\n"+result+"\n"+fence
     return fingerprint,body
 
