@@ -163,6 +163,10 @@ def cancel_job(job_id: int):
         raise HTTPException(409,"Only queued jobs may be cancelled")
     return {"ok":True}
 
+@app.get("/api/jobs/{job_id}/events")
+def job_events(job_id: int):
+    return {"events":queue.events(job_id)}
+
 @app.post("/api/jobs/{job_id}/retry")
 def retry_job(job_id: int):
     if not queue.retry(job_id):
