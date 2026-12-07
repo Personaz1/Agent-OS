@@ -14,6 +14,7 @@ ENGINES=("opencode","kilo","hermes")
 CATALOG=("opencode","kilo","cline","goose","hermes","openclaw","codex")
 MAX_OUTPUT=500_000
 TIMEOUT=600
+SMOKE_MARKER=b"\n--- AGENT OS SMOKE READY ---\n"
 
 def configured_image(engine):
     image=os.environ.get("AGENT_OS_"+engine.upper()+"_IMAGE","")
@@ -59,11 +60,24 @@ def build_command(engine,project,name):
             "--env",f"AGENT_OS_RUNNER_MODEL={model}",
             "--entrypoint","/usr/local/bin/agent-os-runner",image,engine]
 
-def run(engine,project,prompt):
+def verify_smoke_file(name,expected):
+    """Read a fixed fixture from a live isolated container, independently of stdout."""
+    # The work directory is tmpfs; read it before the container exits.
+    result=subprocess.run(["docker","exec",name,"/bin/sh","-c",
+                           "test ! -L /work/project/README.md && test -f /work/project/README.md && head -c 1024 /work/project/README.md"],
+                          stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=10)
+    if result.returncode or result.stdout!=expected:
+        raise RuntimeError("Independent README readback did not match expected bytes")
+
+def run(engine,project,prompt,*,smoke_expected=None):
     if not prompt.strip() or len(prompt)>12000:
         raise ValueError("Invalid prompt")
     name="agent-os-"+uuid.uuid4().hex
     cmd=build_command(engine,project,name)
+    if smoke_expected is not None:
+        if engine!="hermes" or not project.startswith("hermes-smoke-") or not isinstance(smoke_expected,bytes) or not 1<=len(smoke_expected)<1024:
+            raise ValueError("Invalid isolated smoke fixture")
+        cmd[cmd.index("--entrypoint"):cmd.index("--entrypoint")]=["--env","AGENT_OS_SMOKE_HOLD=1"]
     proc=None
     output=bytearray()
     input_file=tempfile.TemporaryFile()
@@ -87,8 +101,13 @@ def run(engine,project,prompt):
                         output.extend(chunk)
                         if len(output)>MAX_OUTPUT:
                             raise RuntimeError("Agent output exceeded review limit")
+                        if smoke_expected is not None and SMOKE_MARKER in output:
+                            verify_smoke_file(name,smoke_expected)
+                            return output.decode("utf-8",errors="replace")
         if proc.wait(timeout=max(1,deadline-time.monotonic())):
             raise RuntimeError("Agent failed; run a local smoke test to diagnose")
+        if smoke_expected is not None:
+            raise RuntimeError("Hermes smoke run exited without independent readback")
         return output.decode("utf-8",errors="replace")
     except (OSError,subprocess.TimeoutExpired):
         raise RuntimeError("Docker runner unavailable or timed out") from None
