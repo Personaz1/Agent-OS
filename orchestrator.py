@@ -327,6 +327,8 @@ if __name__=="__main__":
             if time.monotonic()>=next_mailbox_check:
                 try:
                     agent_mailbox.poll()
+                    if agent_mailbox.publish_test_receipt():
+                        print("Mailbox: public test receipt published",flush=True)
                 except Exception:
                     print("Mailbox poll failed; retry later",flush=True)
                 next_mailbox_check=time.monotonic()+60
