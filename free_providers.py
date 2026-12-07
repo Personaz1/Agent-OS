@@ -1,12 +1,14 @@
 """Opt-in free-account API adapters. Never accept model URLs or keys from jobs."""
 import os
+import fcntl
 import time
 import httpx
 import opencode_cloud
 
-ANONYMOUS = {"ovh","horde"}
+ANONYMOUS = {"ovh","horde","pollinations"}
 
 SPECS = {
+    "pollinations": ("https://text.pollinations.ai/v1/chat/completions","openai-fast",None,20,1),
     "opencode-cloud": ("",opencode_cloud.MODEL,None,30,1),
     "ovh": ("https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions", "Qwen3.8-27B", None, 100, 2),
     "horde": ("https://oai.aihorde.net/v1/chat/completions", "auto (available volunteer model)", None, 30, 1),
@@ -17,6 +19,8 @@ SPECS = {
 }
 
 def enabled(name):
+    if name=="pollinations":
+        return os.environ.get("AGENT_OS_ANONYMOUS_ENABLE")=="1" and os.environ.get("AGENT_OS_POLLINATIONS_ENABLE")=="1"
     if name=="opencode-cloud":
         return opencode_cloud.enabled()
     if name in ANONYMOUS:
@@ -60,9 +64,30 @@ def status(queue):
     return result
 
 def request(queue, client, name, messages):
+    if name!="pollinations":
+        return _request(queue,client,name,messages)
+    # Serialize across UI and worker processes. Local limit: 20/24h and
+    # at least 60 seconds after each attempt. No payment/auth challenge handling.
+    if not enabled(name):
+        raise RuntimeError("Pollinations reserve disabled")
+    with (queue.STATE/"pollinations.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise RuntimeError("Pollinations busy") from None
+        if not reserve(queue,name):
+            raise RuntimeError("local quota or cooldown")
+        try:
+            return _request(queue,client,name,messages,reserved=True)
+        finally:
+            with queue.db() as c:
+                c.execute("INSERT INTO cooldowns VALUES(?,?) ON CONFLICT(pool) DO UPDATE SET until=MAX(until,excluded.until)",
+                          (name,time.time()+60))
+
+def _request(queue, client, name, messages, reserved=False):
     if not enabled(name):
         raise RuntimeError("disabled or free account not confirmed")
-    if not reserve(queue,name):
+    if not reserved and not reserve(queue,name):
         raise RuntimeError("local quota or cooldown")
     url,model,key,_,_ = SPECS[name]
     with queue.observe_provider(name):
@@ -73,7 +98,9 @@ def request(queue, client, name, messages):
             return name,reply
         headers={}
         payload={"model":model,"messages":messages,"max_tokens":1024,"stream":False}
-        if name=="ovh":
+        if name=="pollinations":
+            payload["max_tokens"]=1024
+        elif name=="ovh":
             # Documented non-reasoning mode avoids spending the output budget on hidden reasoning.
             payload["reasoning_effort"]="none"
             payload["max_tokens"]=2048
@@ -88,11 +115,11 @@ def request(queue, client, name, messages):
             payload["max_tokens"]=512
         elif key is not None:
             headers={"Authorization":"Bearer "+os.environ[key]}
-        r = client.post(url,headers=headers,json=payload,timeout=httpx.Timeout(90.0 if name in ANONYMOUS else 45.0,connect=6.0))
+        r = client.post(url,headers=headers,json=payload,timeout=httpx.Timeout(35.0 if name=="pollinations" else 90.0 if name in ANONYMOUS else 45.0,connect=6.0))
         if r.status_code in (402,429):
             with queue.db() as c:
                 c.execute("INSERT INTO cooldowns VALUES(?,?) ON CONFLICT(pool) DO UPDATE SET until=MAX(until,excluded.until)",
-                          (name,time.time()+(3600 if r.status_code==402 else 300)))
+                          (name,time.time()+(86400 if name=="pollinations" and r.status_code==402 else 3600 if r.status_code==402 else 300)))
         r.raise_for_status()
         reply = completion_text(r.json())
         queue.progress(name+": response received")
