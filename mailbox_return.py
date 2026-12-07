@@ -116,6 +116,51 @@ def publish(job_id,fingerprint):
             c.execute("INSERT INTO private_mailbox_deliveries VALUES(?,?,?,?)",(job_id,fingerprint,comment_id,time.time()))
     return {"comment_id":comment_id,"reconciled":bool(existing)}
 
+def auto_recover_failed():
+    """Retry marked cloud-only text tasks twice; report final failure without exposing host data."""
+    if not auto_enabled():
+        return 0
+    init()
+    with q.db() as c:
+        rows=c.execute("""SELECT j.* FROM jobs j JOIN mailbox_bindings b ON b.job_id=j.id
+            WHERE b.repo=? AND j.state='failed' AND j.engine='analysis' AND j.external=1
+            AND j.prompt LIKE ? AND j.finished IS NOT NULL
+            ORDER BY j.finished DESC LIMIT 20""",(os.environ["AGENT_OS_MAILBOX_REPO"],AUTO_PREFIX+"%")).fetchall()
+        candidates=[(dict(row),m.cloud_binding(c,row)) for row in rows if row["prompt"].startswith(AUTO_PREFIX)]
+    count=0
+    for row,binding in candidates[:3]:
+        if not binding:
+            continue
+        try:
+            transient=bool(row["error"] and ("No other eligible free provider available" in row["error"] or "No paid fallback" in row["error"]))
+            attempts=row["auto_retries"]
+            if transient and attempts<2:
+                if time.time()-row["finished"]<(180 if attempts==0 else 600):
+                    continue
+                verify_remote({**binding,"prompt":row["prompt"]})
+                with q.db() as c:
+                    changed=c.execute("""UPDATE jobs SET state='queued',auto_retries=auto_retries+1,
+                        started=NULL,finished=NULL,provider=NULL,output=NULL,error=NULL,
+                        progress='Automatic retry queued',updated=?
+                        WHERE id=? AND state='failed' AND auto_retries=? AND finished=?""",
+                        (time.time(),row["id"],attempts,row["finished"])).rowcount
+                count+=changed
+                continue
+            # Fixed notice, not an inference result. Use the existing owner/repo/issue checks.
+            endpoint=verify_remote({**binding,"prompt":row["prompt"]})
+            notice="[Agent OS status] Execution blocked. No completed inference result. The automatic retry policy has stopped; supervisor review required."
+            comments=subprocess.run(["gh","api","--hostname","github.com","--paginate",endpoint+"/comments?per_page=100",
+                "--jq",".[] | {body,user_id:.user.id}"],stdin=subprocess.DEVNULL,capture_output=True,text=True,timeout=30,check=True)
+            if any(x.get("body")==notice and x.get("user_id")==binding["author"] for x in
+                   (json.loads(line) for line in comments.stdout.splitlines() if line.strip())):
+                continue
+            verify_remote({**binding,"prompt":row["prompt"]})
+            subprocess.run(["gh","api","--hostname","github.com","--method","POST",endpoint+"/comments","--input","-"],
+                input=json.dumps({"body":notice}),capture_output=True,text=True,timeout=20,check=True)
+        except Exception:
+            print(f"Mailbox: recovery deferred for job {row['id']}",flush=True)
+    return count
+
 def auto_publish_pending():
     """Only explicit AUTO, cloud text analysis, pinned private repo; no host tools."""
     if not auto_enabled():
