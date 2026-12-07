@@ -49,7 +49,11 @@ def context(q,job):
         return ""
     init(q)
     with q.db() as c:
-        rows=c.execute("SELECT job_id,verdict,lesson FROM outcome_reviews WHERE project=? AND lesson!='' AND job_id!=? ORDER BY id DESC LIMIT 5",(job["project"],job["id"])).fetchall()
+        # Promoted reviews are managed exclusively by procedural memory.
+        # Otherwise a disabled/rolled-back skill could reappear as an episodic lesson.
+        managed=c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='procedural_versions'").fetchone()
+        exclude=" AND NOT EXISTS (SELECT 1 FROM procedural_versions v WHERE v.review_job=outcome_reviews.job_id)" if managed else ""
+        rows=c.execute("SELECT job_id,verdict,lesson FROM outcome_reviews WHERE project=? AND lesson!='' AND job_id!=?"+exclude+" ORDER BY id DESC LIMIT 5",(job["project"],job["id"])).fetchall()
     if not rows:
         return ""
     import json
