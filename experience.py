@@ -73,3 +73,15 @@ def counts(q):
     init(q)
     with q.db() as c:
         return {r[0]:r[1] for r in c.execute("SELECT verdict,COUNT(*) FROM outcome_reviews GROUP BY verdict")}
+
+
+def verification_summary(q, project):
+    """Owner verdicts are feedback, not independently verified measurements."""
+    init(q)
+    with q.db() as c:
+        rows=c.execute("SELECT verdict, COUNT(*) AS n FROM outcome_reviews WHERE project=? GROUP BY verdict",(project,)).fetchall()
+    counts={v:0 for v in VERDICTS}
+    counts.update({r["verdict"]:r["n"] for r in rows})
+    return {"project":project,"evidence_kind":"owner_review","counts":counts,
+            "reviewed":sum(counts.values()),"independently_verified":None,
+            "limitations":["No preregistered prediction or independent measurement is implied by an owner verdict."]}
