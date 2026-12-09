@@ -1,0 +1,932 @@
+{
+  "catalogs": {
+    "ai_horde": {
+      "free_candidates": {
+        "koboldcpp/gemma-4-E4B-it": {
+          "alias_model_candidates": [],
+          "capabilities": {
+            "json_mode": "advertised",
+            "json_schema": "not_listed",
+            "parallel_tool_calls": "advertised",
+            "reasoning": "advertised",
+            "tool_calling": "advertised",
+            "tool_choice": "not_listed"
+          },
+          "catalog_expiration": null,
+          "id": "koboldcpp/gemma-4-E4B-it",
+          "kind": "pinned_model_id",
+          "max_completion_tokens_top_provider": 2048,
+          "max_concurrent_requests_verified": null,
+          "max_context_tokens": 24576,
+          "max_prompt_tokens_top_provider": null,
+          "may_train": null,
+          "operational_starting_concurrency": 1,
+          "pricing_raw_units_provider": {},
+          "provider_docs": "https://oai.stablehorde.net/docs",
+          "reasoning_mandatory": null,
+          "upstream_hints": []
+        }
+      },
+      "observation": {
+        "body_state": "json",
+        "checked_at": "2026-12-09T09:19:48+00:00",
+        "elapsed_ms": 6092,
+        "http": 200,
+        "retry_after": null,
+        "url": "https://oai.stablehorde.net/v1/models"
+      },
+      "row_count": 17,
+      "structural_sha256": "898381cd69e2e197b37393ce20af47bfee27423950d86e794d5461b22dfcdf11"
+    },
+    "kilo": {
+      "free_candidates": {
+        "google/gemma-4-31b-it:free": {
+          "alias_model_candidates": [],
+          "capabilities": {
+            "json_mode": "advertised",
+            "json_schema": "not_listed",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "advertised",
+            "tool_calling": "advertised",
+            "tool_choice": "advertised"
+          },
+          "catalog_expiration": null,
+          "id": "google/gemma-4-31b-it:free",
+          "kind": "pinned_model_id",
+          "max_completion_tokens_top_provider": 32768,
+          "max_concurrent_requests_verified": null,
+          "max_context_tokens": 262144,
+          "max_prompt_tokens_top_provider": null,
+          "may_train": true,
+          "operational_starting_concurrency": 1,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "prompt": "0"
+          },
+          "provider_docs": "https://kilo.ai/docs/gateway/models-and-providers",
+          "reasoning_mandatory": null,
+          "upstream_hints": [
+            "google-ai-studio"
+          ]
+        },
+        "kilo-auto/free": {
+          "alias_model_candidates": [
+            "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "nvidia/nemotron-3.5-super-vl:free",
+            "reflection/beam-contributor"
+          ],
+          "capabilities": {
+            "json_mode": "not_listed",
+            "json_schema": "not_listed",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "advertised",
+            "tool_calling": "advertised",
+            "tool_choice": "not_listed"
+          },
+          "catalog_expiration": null,
+          "id": "kilo-auto/free",
+          "kind": "dynamic_alias",
+          "max_completion_tokens_top_provider": 32768,
+          "max_concurrent_requests_verified": null,
+          "max_context_tokens": 256000,
+          "max_prompt_tokens_top_provider": null,
+          "may_train": true,
+          "operational_starting_concurrency": 1,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "image": "0",
+            "input_cache_read": "0",
+            "input_cache_write": "0",
+            "internal_reasoning": "0",
+            "prompt": "0",
+            "request": "0",
+            "web_search": "0"
+          },
+          "provider_docs": "https://kilo.ai/docs/gateway/models-and-providers",
+          "reasoning_mandatory": null,
+          "upstream_hints": []
+        },
+        "liquid/lfm-3-1.7b:free": {
+          "alias_model_candidates": [],
+          "capabilities": {
+            "json_mode": "advertised",
+            "json_schema": "advertised",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "advertised",
+            "tool_calling": "advertised",
+            "tool_choice": "advertised"
+          },
+          "catalog_expiration": null,
+          "id": "liquid/lfm-3-1.7b:free",
+          "kind": "pinned_model_id",
+          "max_completion_tokens_top_provider": 8192,
+          "max_concurrent_requests_verified": null,
+          "max_context_tokens": 262144,
+          "max_prompt_tokens_top_provider": null,
+          "may_train": true,
+          "operational_starting_concurrency": 1,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "prompt": "0"
+          },
+          "provider_docs": "https://kilo.ai/docs/gateway/models-and-providers",
+          "reasoning_mandatory": null,
+          "upstream_hints": [
+            "liquid"
+          ]
+        },
+        "meta/muse-ember-1.1:free": {
+          "alias_model_candidates": [],
+          "capabilities": {
+            "json_mode": "advertised",
+            "json_schema": "advertised",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "advertised",
+            "tool_calling": "advertised",
+            "tool_choice": "advertised"
+          },
+          "catalog_expiration": null,
+          "id": "meta/muse-ember-1.1:free",
+          "kind": "pinned_model_id",
+          "max_completion_tokens_top_provider": 524288,
+          "max_concurrent_requests_verified": null,
+          "max_context_tokens": 1048576,
+          "max_prompt_tokens_top_provider": null,
+          "may_train": true,
+          "operational_starting_concurrency": 1,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "prompt": "0"
+          },
+          "provider_docs": "https://kilo.ai/docs/gateway/models-and-providers",
+          "reasoning_mandatory": null,
+          "upstream_hints": [
+            "google-vertex",
+            "meta"
+          ]
+        },
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": {
+          "alias_model_candidates": [],
+          "capabilities": {
+            "json_mode": "not_listed",
+            "json_schema": "not_listed",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "advertised",
+            "tool_calling": "advertised",
+            "tool_choice": "advertised"
+          },
+          "catalog_expiration": null,
+          "id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+          "kind": "pinned_model_id",
+          "max_completion_tokens_top_provider": 65536,
+          "max_concurrent_requests_verified": null,
+          "max_context_tokens": 256000,
+          "max_prompt_tokens_top_provider": null,
+          "may_train": true,
+          "operational_starting_concurrency": 1,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "prompt": "0"
+          },
+          "provider_docs": "https://kilo.ai/docs/gateway/models-and-providers",
+          "reasoning_mandatory": null,
+          "upstream_hints": [
+            "nvidia"
+          ]
+        },
+        "nvidia/nemotron-3-ultra-550b-a55b:free": {
+          "alias_model_candidates": [],
+          "capabilities": {
+            "json_mode": "not_listed",
+            "json_schema": "not_listed",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "advertised",
+            "tool_calling": "advertised",
+            "tool_choice": "advertised"
+          },
+          "catalog_expiration": null,
+          "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "kind": "pinned_model_id",
+          "max_completion_tokens_top_provider": 65536,
+          "max_concurrent_requests_verified": null,
+          "max_context_tokens": 1000000,
+          "max_prompt_tokens_top_provider": null,
+          "may_train": true,
+          "operational_starting_concurrency": 1,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "prompt": "0"
+          },
+          "provider_docs": "https://kilo.ai/docs/gateway/models-and-providers",
+          "reasoning_mandatory": null,
+          "upstream_hints": [
+            "nvidia"
+          ]
+        },
+        "nvidia/nemotron-3.5-lightning:free": {
+          "alias_model_candidates": [],
+          "capabilities": {
+            "json_mode": "not_listed",
+            "json_schema": "not_listed",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "advertised",
+            "tool_calling": "advertised",
+            "tool_choice": "advertised"
+          },
+          "catalog_expiration": null,
+          "id": "nvidia/nemotron-3.5-lightning:free",
+          "kind": "pinned_model_id",
+          "max_completion_tokens_top_provider": 65536,
+          "max_concurrent_requests_verified": null,
+          "max_context_tokens": 1000000,
+          "max_prompt_tokens_top_provider": null,
+          "may_train": true,
+          "operational_starting_concurrency": 1,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "prompt": "0"
+          },
+          "provider_docs": "https://kilo.ai/docs/gateway/models-and-providers",
+          "reasoning_mandatory": null,
+          "upstream_hints": [
+            "nvidia"
+          ]
+        },
+        "nvidia/nemotron-3.5-super-vl:free": {
+          "alias_model_candidates": [],
+          "capabilities": {
+            "json_mode": "advertised",
+            "json_schema": "advertised",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "advertised",
+            "tool_calling": "advertised",
+            "tool_choice": "advertised"
+          },
+          "catalog_expiration": null,
+          "id": "nvidia/nemotron-3.5-super-vl:free",
+          "kind": "pinned_model_id",
+          "max_completion_tokens_top_provider": 131072,
+          "max_concurrent_requests_verified": null,
+          "max_context_tokens": 1000000,
+          "max_prompt_tokens_top_provider": null,
+          "may_train": true,
+          "operational_starting_concurrency": 1,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "prompt": "0"
+          },
+          "provider_docs": "https://kilo.ai/docs/gateway/models-and-providers",
+          "reasoning_mandatory": null,
+          "upstream_hints": [
+            "nvidia"
+          ]
+        },
+        "openrouter/free": {
+          "alias_model_candidates": [],
+          "capabilities": {
+            "json_mode": "advertised",
+            "json_schema": "advertised",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "advertised",
+            "tool_calling": "advertised",
+            "tool_choice": "advertised"
+          },
+          "catalog_expiration": null,
+          "id": "openrouter/free",
+          "kind": "dynamic_alias",
+          "max_completion_tokens_top_provider": null,
+          "max_concurrent_requests_verified": null,
+          "max_context_tokens": 200000,
+          "max_prompt_tokens_top_provider": null,
+          "may_train": true,
+          "operational_starting_concurrency": 1,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "prompt": "0"
+          },
+          "provider_docs": "https://kilo.ai/docs/gateway/models-and-providers",
+          "reasoning_mandatory": null,
+          "upstream_hints": [
+            "virtual"
+          ]
+        },
+        "particle-ai/particle-1:free": {
+          "alias_model_candidates": [],
+          "capabilities": {
+            "json_mode": "advertised",
+            "json_schema": "advertised",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "advertised",
+            "tool_calling": "advertised",
+            "tool_choice": "advertised"
+          },
+          "catalog_expiration": null,
+          "id": "particle-ai/particle-1:free",
+          "kind": "pinned_model_id",
+          "max_completion_tokens_top_provider": 943718,
+          "max_concurrent_requests_verified": null,
+          "max_context_tokens": 1048576,
+          "max_prompt_tokens_top_provider": null,
+          "may_train": true,
+          "operational_starting_concurrency": 1,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "prompt": "0"
+          },
+          "provider_docs": "https://kilo.ai/docs/gateway/models-and-providers",
+          "reasoning_mandatory": null,
+          "upstream_hints": [
+            "particle-ai"
+          ]
+        },
+        "recursive/flint-v1.1:free": {
+          "alias_model_candidates": [],
+          "capabilities": {
+            "json_mode": "advertised",
+            "json_schema": "not_listed",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "advertised",
+            "tool_calling": "advertised",
+            "tool_choice": "not_listed"
+          },
+          "catalog_expiration": null,
+          "id": "recursive/flint-v1.1:free",
+          "kind": "pinned_model_id",
+          "max_completion_tokens_top_provider": 235929,
+          "max_concurrent_requests_verified": null,
+          "max_context_tokens": 262144,
+          "max_prompt_tokens_top_provider": null,
+          "may_train": true,
+          "operational_starting_concurrency": 1,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "prompt": "0"
+          },
+          "provider_docs": "https://kilo.ai/docs/gateway/models-and-providers",
+          "reasoning_mandatory": null,
+          "upstream_hints": [
+            "recursive"
+          ]
+        },
+        "scaledown/toolcall:free": {
+          "alias_model_candidates": [],
+          "capabilities": {
+            "json_mode": "not_listed",
+            "json_schema": "not_listed",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "not_listed",
+            "tool_calling": "advertised",
+            "tool_choice": "advertised"
+          },
+          "catalog_expiration": null,
+          "id": "scaledown/toolcall:free",
+          "kind": "pinned_model_id",
+          "max_completion_tokens_top_provider": 900000,
+          "max_concurrent_requests_verified": null,
+          "max_context_tokens": 1000000,
+          "max_prompt_tokens_top_provider": null,
+          "may_train": true,
+          "operational_starting_concurrency": 1,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "prompt": "0"
+          },
+          "provider_docs": "https://kilo.ai/docs/gateway/models-and-providers",
+          "reasoning_mandatory": null,
+          "upstream_hints": [
+            "scaledown"
+          ]
+        }
+      },
+      "observation": {
+        "body_state": "json",
+        "checked_at": "2026-12-09T09:19:28+00:00",
+        "elapsed_ms": 6097,
+        "http": 200,
+        "retry_after": null,
+        "url": "https://ai-gateway.kilo.ai/api/v1/models"
+      },
+      "row_count": 476,
+      "structural_sha256": "43858c16b1bec8a452a3451c403c8d75ee1102b4468a540d002672a692202464"
+    },
+    "openrouter": {
+      "free_candidates": {
+        "google/gemma-4-26b-a4b-it:free": {
+          "alias_model_candidates": [],
+          "capabilities": {
+            "json_mode": "advertised",
+            "json_schema": "not_listed",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "advertised",
+            "tool_calling": "advertised",
+            "tool_choice": "advertised"
+          },
+          "catalog_expiration": null,
+          "id": "google/gemma-4-26b-a4b-it:free",
+          "kind": "pinned_model_id",
+          "max_completion_tokens_top_provider": 32768,
+          "max_concurrent_requests_verified": null,
+          "max_context_tokens": 262144,
+          "max_prompt_tokens_top_provider": null,
+          "may_train": null,
+          "operational_starting_concurrency": 1,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "prompt": "0"
+          },
+          "provider_docs": "https://openrouter.ai/docs/api/api-reference/endpoints/list-all-endpoints-for-a-model",
+          "reasoning_mandatory": false,
+          "upstream_hints": []
+        },
+        "google/gemma-4-31b-it:free": {
+          "alias_model_candidates": [],
+          "capabilities": {
+            "json_mode": "advertised",
+            "json_schema": "not_listed",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "advertised",
+            "tool_calling": "advertised",
+            "tool_choice": "advertised"
+          },
+          "catalog_expiration": null,
+          "id": "google/gemma-4-31b-it:free",
+          "kind": "pinned_model_id",
+          "max_completion_tokens_top_provider": 32768,
+          "max_concurrent_requests_verified": null,
+          "max_context_tokens": 262144,
+          "max_prompt_tokens_top_provider": null,
+          "may_train": null,
+          "operational_starting_concurrency": 1,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "prompt": "0"
+          },
+          "provider_docs": "https://openrouter.ai/docs/api/api-reference/endpoints/list-all-endpoints-for-a-model",
+          "reasoning_mandatory": false,
+          "upstream_hints": []
+        },
+        "liquid/lfm-3-1.7b:free": {
+          "alias_model_candidates": [],
+          "capabilities": {
+            "json_mode": "advertised",
+            "json_schema": "advertised",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "advertised",
+            "tool_calling": "advertised",
+            "tool_choice": "advertised"
+          },
+          "catalog_expiration": null,
+          "id": "liquid/lfm-3-1.7b:free",
+          "kind": "pinned_model_id",
+          "max_completion_tokens_top_provider": 8192,
+          "max_concurrent_requests_verified": null,
+          "max_context_tokens": 262144,
+          "max_prompt_tokens_top_provider": null,
+          "may_train": null,
+          "operational_starting_concurrency": 1,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "prompt": "0"
+          },
+          "provider_docs": "https://openrouter.ai/docs/api/api-reference/endpoints/list-all-endpoints-for-a-model",
+          "reasoning_mandatory": true,
+          "upstream_hints": []
+        },
+        "meta/muse-ember-1.1:free": {
+          "alias_model_candidates": [],
+          "capabilities": {
+            "json_mode": "advertised",
+            "json_schema": "advertised",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "advertised",
+            "tool_calling": "advertised",
+            "tool_choice": "advertised"
+          },
+          "catalog_expiration": null,
+          "id": "meta/muse-ember-1.1:free",
+          "kind": "pinned_model_id",
+          "max_completion_tokens_top_provider": 524288,
+          "max_concurrent_requests_verified": null,
+          "max_context_tokens": 1048576,
+          "max_prompt_tokens_top_provider": null,
+          "may_train": null,
+          "operational_starting_concurrency": 1,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "prompt": "0"
+          },
+          "provider_docs": "https://openrouter.ai/docs/api/api-reference/endpoints/list-all-endpoints-for-a-model",
+          "reasoning_mandatory": true,
+          "upstream_hints": []
+        },
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": {
+          "alias_model_candidates": [],
+          "capabilities": {
+            "json_mode": "not_listed",
+            "json_schema": "not_listed",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "advertised",
+            "tool_calling": "advertised",
+            "tool_choice": "advertised"
+          },
+          "catalog_expiration": null,
+          "id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+          "kind": "pinned_model_id",
+          "max_completion_tokens_top_provider": 65536,
+          "max_concurrent_requests_verified": null,
+          "max_context_tokens": 256000,
+          "max_prompt_tokens_top_provider": null,
+          "may_train": null,
+          "operational_starting_concurrency": 1,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "prompt": "0"
+          },
+          "provider_docs": "https://openrouter.ai/docs/api/api-reference/endpoints/list-all-endpoints-for-a-model",
+          "reasoning_mandatory": false,
+          "upstream_hints": []
+        },
+        "nvidia/nemotron-3-ultra-550b-a55b:free": {
+          "alias_model_candidates": [],
+          "capabilities": {
+            "json_mode": "not_listed",
+            "json_schema": "not_listed",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "advertised",
+            "tool_calling": "advertised",
+            "tool_choice": "advertised"
+          },
+          "catalog_expiration": null,
+          "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "kind": "pinned_model_id",
+          "max_completion_tokens_top_provider": 65536,
+          "max_concurrent_requests_verified": null,
+          "max_context_tokens": 1000000,
+          "max_prompt_tokens_top_provider": null,
+          "may_train": null,
+          "operational_starting_concurrency": 1,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "prompt": "0"
+          },
+          "provider_docs": "https://openrouter.ai/docs/api/api-reference/endpoints/list-all-endpoints-for-a-model",
+          "reasoning_mandatory": false,
+          "upstream_hints": []
+        },
+        "nvidia/nemotron-3.5-lightning:free": {
+          "alias_model_candidates": [],
+          "capabilities": {
+            "json_mode": "not_listed",
+            "json_schema": "not_listed",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "advertised",
+            "tool_calling": "advertised",
+            "tool_choice": "advertised"
+          },
+          "catalog_expiration": null,
+          "id": "nvidia/nemotron-3.5-lightning:free",
+          "kind": "pinned_model_id",
+          "max_completion_tokens_top_provider": 65536,
+          "max_concurrent_requests_verified": null,
+          "max_context_tokens": 1000000,
+          "max_prompt_tokens_top_provider": null,
+          "may_train": null,
+          "operational_starting_concurrency": 1,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "prompt": "0"
+          },
+          "provider_docs": "https://openrouter.ai/docs/api/api-reference/endpoints/list-all-endpoints-for-a-model",
+          "reasoning_mandatory": false,
+          "upstream_hints": []
+        },
+        "nvidia/nemotron-3.5-super-vl:free": {
+          "alias_model_candidates": [],
+          "capabilities": {
+            "json_mode": "advertised",
+            "json_schema": "advertised",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "advertised",
+            "tool_calling": "advertised",
+            "tool_choice": "advertised"
+          },
+          "catalog_expiration": null,
+          "id": "nvidia/nemotron-3.5-super-vl:free",
+          "kind": "pinned_model_id",
+          "max_completion_tokens_top_provider": 131072,
+          "max_concurrent_requests_verified": null,
+          "max_context_tokens": 1000000,
+          "max_prompt_tokens_top_provider": null,
+          "may_train": null,
+          "operational_starting_concurrency": 1,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "prompt": "0"
+          },
+          "provider_docs": "https://openrouter.ai/docs/api/api-reference/endpoints/list-all-endpoints-for-a-model",
+          "reasoning_mandatory": false,
+          "upstream_hints": []
+        },
+        "openrouter/free": {
+          "alias_model_candidates": [],
+          "capabilities": {
+            "json_mode": "advertised",
+            "json_schema": "advertised",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "advertised",
+            "tool_calling": "advertised",
+            "tool_choice": "advertised"
+          },
+          "catalog_expiration": null,
+          "id": "openrouter/free",
+          "kind": "dynamic_alias",
+          "max_completion_tokens_top_provider": null,
+          "max_concurrent_requests_verified": null,
+          "max_context_tokens": 200000,
+          "max_prompt_tokens_top_provider": null,
+          "may_train": null,
+          "operational_starting_concurrency": 1,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "prompt": "0"
+          },
+          "provider_docs": "https://openrouter.ai/docs/api/api-reference/endpoints/list-all-endpoints-for-a-model",
+          "reasoning_mandatory": null,
+          "upstream_hints": []
+        },
+        "particle-ai/particle-1:free": {
+          "alias_model_candidates": [],
+          "capabilities": {
+            "json_mode": "advertised",
+            "json_schema": "advertised",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "advertised",
+            "tool_calling": "advertised",
+            "tool_choice": "advertised"
+          },
+          "catalog_expiration": null,
+          "id": "particle-ai/particle-1:free",
+          "kind": "pinned_model_id",
+          "max_completion_tokens_top_provider": 943718,
+          "max_concurrent_requests_verified": null,
+          "max_context_tokens": 1048576,
+          "max_prompt_tokens_top_provider": null,
+          "may_train": null,
+          "operational_starting_concurrency": 1,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "prompt": "0"
+          },
+          "provider_docs": "https://openrouter.ai/docs/api/api-reference/endpoints/list-all-endpoints-for-a-model",
+          "reasoning_mandatory": false,
+          "upstream_hints": []
+        },
+        "recursive/flint-v1.1:free": {
+          "alias_model_candidates": [],
+          "capabilities": {
+            "json_mode": "advertised",
+            "json_schema": "not_listed",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "advertised",
+            "tool_calling": "advertised",
+            "tool_choice": "not_listed"
+          },
+          "catalog_expiration": null,
+          "id": "recursive/flint-v1.1:free",
+          "kind": "pinned_model_id",
+          "max_completion_tokens_top_provider": 235929,
+          "max_concurrent_requests_verified": null,
+          "max_context_tokens": 262144,
+          "max_prompt_tokens_top_provider": null,
+          "may_train": null,
+          "operational_starting_concurrency": 1,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "prompt": "0"
+          },
+          "provider_docs": "https://openrouter.ai/docs/api/api-reference/endpoints/list-all-endpoints-for-a-model",
+          "reasoning_mandatory": true,
+          "upstream_hints": []
+        },
+        "scaledown/toolcall:free": {
+          "alias_model_candidates": [],
+          "capabilities": {
+            "json_mode": "not_listed",
+            "json_schema": "not_listed",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "not_listed",
+            "tool_calling": "advertised",
+            "tool_choice": "advertised"
+          },
+          "catalog_expiration": null,
+          "id": "scaledown/toolcall:free",
+          "kind": "pinned_model_id",
+          "max_completion_tokens_top_provider": 900000,
+          "max_concurrent_requests_verified": null,
+          "max_context_tokens": 1000000,
+          "max_prompt_tokens_top_provider": null,
+          "may_train": null,
+          "operational_starting_concurrency": 1,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "prompt": "0"
+          },
+          "provider_docs": "https://openrouter.ai/docs/api/api-reference/endpoints/list-all-endpoints-for-a-model",
+          "reasoning_mandatory": null,
+          "upstream_hints": []
+        },
+        "~recursive/flint-latest:free": {
+          "alias_model_candidates": [],
+          "capabilities": {
+            "json_mode": "advertised",
+            "json_schema": "not_listed",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "advertised",
+            "tool_calling": "advertised",
+            "tool_choice": "not_listed"
+          },
+          "catalog_expiration": null,
+          "id": "~recursive/flint-latest:free",
+          "kind": "pinned_model_id",
+          "max_completion_tokens_top_provider": 235929,
+          "max_concurrent_requests_verified": null,
+          "max_context_tokens": 262144,
+          "max_prompt_tokens_top_provider": null,
+          "may_train": null,
+          "operational_starting_concurrency": 1,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "prompt": "0"
+          },
+          "provider_docs": "https://openrouter.ai/docs/api/api-reference/endpoints/list-all-endpoints-for-a-model",
+          "reasoning_mandatory": true,
+          "upstream_hints": []
+        }
+      },
+      "observation": {
+        "body_state": "json",
+        "checked_at": "2026-12-09T09:19:34+00:00",
+        "elapsed_ms": 5681,
+        "http": 200,
+        "retry_after": null,
+        "url": "https://openrouter.ai/api/v1/models"
+      },
+      "row_count": 476,
+      "structural_sha256": "826c8c492e2a00fce21414ff1c3d5d6db95c04b066d8e0d9d47c0d97a9cb087b"
+    },
+    "ovhcloud": {
+      "free_candidates": {
+        "Olala-v1.0-mini-7A1B": {
+          "alias_model_candidates": [],
+          "capabilities": {
+            "json_mode": "not_listed",
+            "json_schema": "documented",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "not_listed",
+            "tool_calling": "documented",
+            "tool_choice": "not_listed"
+          },
+          "catalog_expiration": null,
+          "id": "Olala-v1.0-mini-7A1B",
+          "kind": "pinned_model_id",
+          "max_completion_tokens_top_provider": 16384,
+          "max_concurrent_requests_verified": null,
+          "max_context_tokens": 32768,
+          "max_prompt_tokens_top_provider": null,
+          "may_train": null,
+          "operational_starting_concurrency": 1,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "image": "0",
+            "input_cache_reads": "0",
+            "input_cache_writes": "0",
+            "prompt": "0",
+            "request": "0"
+          },
+          "provider_docs": "https://www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/",
+          "reasoning_mandatory": null,
+          "upstream_hints": []
+        }
+      },
+      "observation": {
+        "body_state": "json",
+        "checked_at": "2026-12-09T09:19:40+00:00",
+        "elapsed_ms": 7959,
+        "http": 200,
+        "retry_after": null,
+        "url": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/models"
+      },
+      "row_count": 33,
+      "structural_sha256": "ede65c4bf79346ff1858ae90259a611311b336ad702fef545f7f5164026ff9ae"
+    }
+  },
+  "openrouter_endpoint_samples": {
+    "https://openrouter.ai/api/v1/models/google/gemma-4-31b-it:free/endpoints": {
+      "catalog_complete_for_request": true,
+      "endpoints": [
+        {
+          "capabilities": {
+            "json_mode": "advertised",
+            "json_schema": "not_listed",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "advertised",
+            "tool_calling": "advertised",
+            "tool_choice": "advertised"
+          },
+          "context_tokens": 262144,
+          "endpoint_tag": "google-ai-studio",
+          "last_30m_latency_vendor_metadata": null,
+          "last_30m_throughput_vendor_metadata": null,
+          "max_completion_tokens": 32768,
+          "max_prompt_tokens": null,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "prompt": "0"
+          },
+          "provider": "Google AI Studio",
+          "zero_prompt_completion": true
+        }
+      ],
+      "observation": {
+        "body_state": "json",
+        "checked_at": "2026-12-09T09:19:58+00:00",
+        "elapsed_ms": 4240,
+        "http": 200,
+        "retry_after": null,
+        "url": "https://openrouter.ai/api/v1/models/google/gemma-4-31b-it:free/endpoints"
+      }
+    },
+    "https://openrouter.ai/api/v1/models/liquid/lfm-3-1.7b:free/endpoints": {
+      "catalog_complete_for_request": true,
+      "endpoints": [
+        {
+          "capabilities": {
+            "json_mode": "advertised",
+            "json_schema": "advertised",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "advertised",
+            "tool_calling": "advertised",
+            "tool_choice": "advertised"
+          },
+          "context_tokens": 262144,
+          "endpoint_tag": "liquid",
+          "last_30m_latency_vendor_metadata": null,
+          "last_30m_throughput_vendor_metadata": null,
+          "max_completion_tokens": 8192,
+          "max_prompt_tokens": null,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "prompt": "0"
+          },
+          "provider": "Liquid",
+          "zero_prompt_completion": true
+        }
+      ],
+      "observation": {
+        "body_state": "json",
+        "checked_at": "2026-12-09T09:20:02+00:00",
+        "elapsed_ms": 4308,
+        "http": 200,
+        "retry_after": null,
+        "url": "https://openrouter.ai/api/v1/models/liquid/lfm-3-1.7b:free/endpoints"
+      }
+    },
+    "https://openrouter.ai/api/v1/models/nvidia/nemotron-3.5-lightning:free/endpoints": {
+      "catalog_complete_for_request": true,
+      "endpoints": [
+        {
+          "capabilities": {
+            "json_mode": "not_listed",
+            "json_schema": "not_listed",
+            "parallel_tool_calls": "not_listed",
+            "reasoning": "advertised",
+            "tool_calling": "advertised",
+            "tool_choice": "advertised"
+          },
+          "context_tokens": 1000000,
+          "endpoint_tag": "nvidia/nvfp4",
+          "last_30m_latency_vendor_metadata": null,
+          "last_30m_throughput_vendor_metadata": null,
+          "max_completion_tokens": 65536,
+          "max_prompt_tokens": null,
+          "pricing_raw_units_provider": {
+            "completion": "0",
+            "prompt": "0"
+          },
+          "provider": "Nvidia",
+          "zero_prompt_completion": true
+        }
+      ],
+      "observation": {
+        "body_state": "json",
+        "checked_at": "2026-12-09T09:19:54+00:00",
+        "elapsed_ms": 4198,
+        "http": 200,
+        "retry_after": null,
+        "url": "https://openrouter.ai/api/v1/models/nvidia/nemotron-3.5-lightning:free/endpoints"
+      }
+    }
+  },
+  "schema_version": 1,
+  "scope": "Public GET; catalog claims are not live inference or production permission."
+}

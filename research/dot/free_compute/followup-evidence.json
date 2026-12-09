@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "route_count_delta_live_verified": 0,
+  "scope": "Spaced keyless rechecks of existing routes, one request each and no retries. Not an uptime estimate.",
+  "observations": {
+    "kilo": {
+      "catalog_http": 200,
+      "model": "liquid/lfm-3-1.7b:free",
+      "completion": {
+        "endpoint": "https://ai-gateway.kilo.ai/api/v1/chat/completions",
+        "checked_at": "2026-12-07T23:16:11+00:00",
+        "http": 200,
+        "elapsed_ms": 9923,
+        "retry_after_s": null,
+        "body_state": "json",
+        "model": "liquid/lfm-3-1.7b:free",
+        "returned_model": "liquid/lfm-3-1.7b:free",
+        "prompt_tokens": 18,
+        "completion_tokens": 56,
+        "cost": 0,
+        "exact_match": true,
+        "finish_reason": "stop",
+        "outcome": "passed"
+      }
+    },
+    "horde": {
+      "provider": "ai_horde",
+      "model": "koboldcpp/gemma-4-E4B-it",
+      "auth": "none",
+      "automatic_retries": 0,
+      "catalog": {
+        "url": "https://oai.stablehorde.net/v1/models",
+        "checked_at": "2026-12-07T23:16:08+00:00",
+        "http": 200,
+        "retry_after": null,
+        "body_state": "json",
+        "elapsed_ms": 2860
+      },
+      "inference": {
+        "url": "https://oai.stablehorde.net/v1/chat/completions",
+        "checked_at": "2026-12-07T23:16:11+00:00",
+        "http": 200,
+        "retry_after": null,
+        "body_state": "json",
+        "elapsed_ms": 7756
+      },
+      "finish_reason": "stop",
+      "exact": true,
+      "usable_text": true,
+      "result": "verified_inference_exact"
+    },
+    "polli": {
+      "endpoint": "https://text.pollinations.ai/models",
+      "checked_at": "2026-12-07T23:16:08+00:00",
+      "http": 200,
+      "elapsed_ms": 2694,
+      "retry_after_s": null,
+      "body_state": "json",
+      "model": "openai-fast",
+      "anonymous_model_listed": true,
+      "completion": {
+        "endpoint": "https://text.pollinations.ai/v1/chat/completions",
+        "checked_at": "2026-12-07T23:16:11+00:00",
+        "http": 200,
+        "elapsed_ms": 2381,
+        "retry_after_s": null,
+        "body_state": "json",
+        "model": "openai-fast",
+        "exact_match": true,
+        "finish_reason": "stop",
+        "payment_mechanism_enabled": false
+      }
+    }
+  },
+  "ovhcloud": "not retried; previous Retry-After honored",
+  "free_ai_health": {
+    "checked_date_utc": "2026-12-07",
+    "http": 200,
+    "body_status": "ok",
+    "elapsed_ms": 7726,
+    "url": "https://api.free.ai/health",
+    "inference": false
+  }
+}

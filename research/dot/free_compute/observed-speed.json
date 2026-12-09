@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "join_key": ["provider", "model"],
+  "metric": "full_response_wall_clock_ms",
+  "includes_ttft": false,
+  "scope": "A few observations, keep request profile and sample size; no SLA or p95.",
+  "measurements": [
+    {"provider":"kilo","model":"nvidia/nemotron-3.5-lightning:free","profile":"tool_roundtrip_steps","sample_n":2,"ms":[5550,6550],"source":"../tool-roundtrip.json"},
+    {"provider":"kilo","model":"nvidia/nemotron-3.5-lightning:free","profile":"typed_json_768_cap","sample_n":3,"median_ms":6602,"strict_passes":2,"source":"../mini-bench.json"},
+    {"provider":"pollinations_classic","model":"openai-fast","profile":"tool_roundtrip_steps","sample_n":2,"ms":[7369,6586],"extra_pacing_ms":46000,"source":"../tool-roundtrip.json"},
+    {"provider":"ovhcloud","model":"Olala-v1.0-mini-7A1B","profile":"exact_pong","sample_n":1,"ms":[2940],"source":"live-evidence.json"},
+    {"provider":"ai_horde","model":"koboldcpp/gemma-4-E4B-it","profile":"exact_pong","sample_n":1,"ms":[15486],"source":"live-evidence.json"}
+  ]
+}

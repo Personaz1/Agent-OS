@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "scope": "Anonymous one-shot verification; not independent-capacity evidence",
+  "observations": [
+    {
+      "provider_gateway": "grexlabs",
+      "requested_model": "auto:free",
+      "docs": "https://www.grexlabs.in/free-anonymous-api",
+      "endpoint": "https://www.grexlabs.in/api/v1/chat/completions",
+      "checked_at_utc": "2026-12-09T01:14:34+00:00",
+      "http": 200,
+      "auth": false,
+      "wallet": false,
+      "automatic_retries": 0,
+      "independent_upstream": null,
+      "returned_model": "auto:free",
+      "finish_reason": "stop",
+      "exact_match": true,
+      "wall_ms": 4780,
+      "live_inference_exact": true
+    },
+    {
+      "provider_gateway": "jarvisclaw",
+      "requested_model": "auto/free",
+      "docs": "https://jarvisclaw.ai/en/free-llm-api",
+      "endpoint": "https://api.jarvisclaw.ai/v1/chat/completions",
+      "checked_at_utc": "2026-12-09T01:14:39+00:00",
+      "http": 200,
+      "auth": false,
+      "wallet": false,
+      "automatic_retries": 0,
+      "independent_upstream": null,
+      "returned_model": "nvidia/nemotron-3-super-120b",
+      "finish_reason": "stop",
+      "exact_match": true,
+      "wall_ms": 2531,
+      "live_inference_exact": true
+    }
+  ]
+}
