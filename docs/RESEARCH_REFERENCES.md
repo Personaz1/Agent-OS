@@ -20,3 +20,9 @@ Collected 2026-12-09 from the owner's technology reading list. External links ar
 | [Impeccable](https://github.com/pbakaus/impeccable) · [Visual Explainer](https://github.com/nicobailon/visual-explainer) | UI quality and evidence presentation. |
 
 Adoption gate: verify source and license, compare existing functionality, define measurable acceptance, run bounded no-spend experiments, preserve human authorization and privacy. No benchmark results from these references are asserted here.
+
+## Internal research handoff — 2026-12-09
+
+- [Research report](https://github.com/Personaz1/Agent-OS/blob/research/dot/research/dot/technology-intelligence/architecture-2.0.md) and [research PR](https://github.com/Personaz1/Agent-OS/pull/5).
+- Candidate next step: Prefer one checked answer or deterministic execution before pair/swarm; retain existing router and queue; benchmark quality, latency and quota use before changing defaults.
+- Reported findings remain research evidence, not independent reproduction or deployed functionality. No code change is implied by this index.
