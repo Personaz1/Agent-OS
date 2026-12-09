@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Empirical Record v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "id",
+    "project",
+    "kind",
+    "hypothesis",
+    "prediction",
+    "baseline",
+    "registered_at",
+    "model_version",
+    "status"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "project": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "enum": [
+        "task",
+        "forecast",
+        "experiment",
+        "scenario"
+      ]
+    },
+    "hypothesis": {
+      "type": "string",
+      "minLength": 1
+    },
+    "prediction": {
+      "type": "object",
+      "required": [
+        "metric",
+        "expected",
+        "unit"
+      ],
+      "properties": {
+        "metric": {
+          "type": "string"
+        },
+        "expected": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "baseline": {
+      "type": "number"
+    },
+    "registered_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "model_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "pending",
+        "evaluated",
+        "revoked"
+      ]
+    },
+    "observation": {
+      "type": "object",
+      "required": [
+        "value",
+        "observed_at",
+        "evidence",
+        "verifier"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "verifier": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "evaluated"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "observation"
+        ],
+        "properties": {
+          "kind": {
+            "not": {
+              "const": "scenario"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

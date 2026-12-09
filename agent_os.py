@@ -11,7 +11,16 @@ import runtime_manager
 import evolution
 import demo_mode
 import identity
+import experience
+import procedural_memory
+import skill_discovery
+import skill_evaluation
+import skill_statistics
+import skill_lifecycle
 import agent_mailbox
+import mailbox_return
+from research_digest import TOPICS
+import research_view
 import asyncio
 from starlette.concurrency import run_in_threadpool
 
@@ -72,7 +81,7 @@ def dashboard():
 @app.get("/api/state")
 def state():
     with db() as c:
-        return {"demo":demo_mode.enabled(),"mailbox":agent_mailbox.status(),"providers":queue.providers(),"jobs":queue.jobs(),"runners":runtime_manager.registry(),"evolution":evolution.status(),"inbox":[dict(r) for r in c.execute("SELECT * FROM inbox ORDER BY id DESC LIMIT 100")],"contacts":[dict(r) for r in c.execute("SELECT * FROM contacts")]}
+        return {"demo":demo_mode.enabled(),"research":{"digest":research_view.latest(ROOT),"topics":list(TOPICS),"available":not demo_mode.enabled() and queue.kilo_enabled() and (queue.STATE/"research.sqlite").is_file()},"mailbox":agent_mailbox.status(),"mailbox_return":mailbox_return.status(),"providers":queue.providers(),"jobs":queue.jobs(),"runners":runtime_manager.registry(),"evolution":evolution.status(),"reviews":experience.recent(queue),"skills":procedural_memory.library(queue),"skill_candidates":skill_discovery.discover(queue),"skill_evaluations":skill_evaluation.recent(queue),"skill_statistics":skill_statistics.report(queue),"skill_recommendations":skill_lifecycle.report(queue),"skill_decisions":skill_lifecycle.history(queue),"inbox":[dict(r) for r in c.execute("SELECT * FROM inbox ORDER BY id DESC LIMIT 100")],"contacts":[dict(r) for r in c.execute("SELECT * FROM contacts")]}
 
 @app.post("/api/contacts")
 def contact(item: Contact):
@@ -92,6 +101,8 @@ def intake(item: Intake):
 async def infer(system,user):
     if demo_mode.enabled():
         return demo_mode.respond(system,user)
+    if not queue.local_enabled():
+        raise HTTPException(503,"Private inference is disabled. Client data will not be sent to cloud providers.")
     try:
         async with httpx.AsyncClient(timeout=90,trust_env=False) as client:
             response=await client.post("http://127.0.0.1:11434/api/chat",json={"model":MODEL,"stream":False,"messages":[{"role":"system","content":system},{"role":"user","content":user}]})
@@ -102,7 +113,9 @@ async def infer(system,user):
 
 @app.post("/api/chat")
 async def chat(item: Chat):
-    if item.cloud and (demo_mode.enabled() or not (queue.kilo_enabled() or queue.external_enabled())):
+    if not item.cloud and not demo_mode.enabled() and not queue.local_enabled():
+        raise HTTPException(422,"Local inference disabled; select free cloud for nonconfidential text")
+    if item.cloud and (demo_mode.enabled() or not any(p["enabled"] and p["id"] not in ("ollama","demo") for p in queue.providers())):
         raise HTTPException(422,"Free cloud chat is not enabled")
     async with CHAT_LOCK:
         local,cloud=identity.messages(item.text)
@@ -144,6 +157,16 @@ class JobRequest(BaseModel):
 
 @app.post("/api/jobs")
 def submit_job(item: JobRequest):
+    if item.engine=="research":
+        if demo_mode.enabled() or not item.external or item.prompt not in TOPICS:
+            raise HTTPException(422,"Choose an approved research topic and authorize public cloud inference")
+        if not queue.kilo_enabled() or not (queue.STATE/"research.sqlite").is_file():
+            raise HTTPException(503,"Research requires Kilo and the public research archive")
+    if not demo_mode.enabled() and not queue.local_enabled():
+        if item.engine not in ("analysis","supervisor","research") or not item.external:
+            raise HTTPException(422,"Only explicitly authorized cloud text tasks are available")
+        if not any(p["enabled"] for p in queue.providers()):
+            raise HTTPException(503,"No configured free cloud provider available")
     try:
         return {"id":queue.enqueue(item.project,item.prompt,external=item.external,engine=item.engine)}
     except ValueError as exc:
@@ -151,6 +174,8 @@ def submit_job(item: JobRequest):
 
 @app.post("/api/inbox/{item_id}/job")
 def inbox_job(item_id: int):
+    if not demo_mode.enabled() and not queue.local_enabled():
+        raise HTTPException(503,"Private inference disabled; client messages remain local")
     with db() as c:
         row=c.execute("SELECT project,body FROM inbox WHERE id=?",(item_id,)).fetchone()
     if not row:
@@ -163,14 +188,111 @@ def cancel_job(job_id: int):
         raise HTTPException(409,"Only queued jobs may be cancelled")
     return {"ok":True}
 
+class MailboxRelease(BaseModel):
+    fingerprint: str = Field(min_length=64,max_length=64)
+
+@app.get("/api/jobs/{job_id}/mailbox-preview")
+def preview_mailbox_result(job_id: int):
+    try:
+        return mailbox_return.preview(job_id)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc))
+    except Exception:
+        raise HTTPException(503,"Mailbox verification failed; nothing sent")
+
+@app.post("/api/jobs/{job_id}/mailbox-release")
+def release_mailbox_result(job_id: int,item: MailboxRelease):
+    try:
+        return mailbox_return.publish(job_id,item.fingerprint)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc))
+    except Exception:
+        raise HTTPException(503,"Delivery not confirmed; inspect original issue before explicit retry")
+
+@app.get("/api/jobs/{job_id}/events")
+def job_events(job_id: int):
+    return {"events":queue.events(job_id)}
+
+class OutcomeReview(BaseModel):
+    verdict: str
+    lesson: str = Field(default="",max_length=2000)
+
+@app.post("/api/jobs/{job_id}/review")
+def review_job(job_id: int,item: OutcomeReview):
+    try:
+        return {"ok":experience.record(queue,job_id,item.verdict,item.lesson)}
+    except ValueError as exc:
+        raise HTTPException(422,str(exc))
+
+@app.post("/api/jobs/{job_id}/review/revoke")
+def revoke_review(job_id: int):
+    return {"ok":experience.revoke(queue,job_id)}
+
+class SkillPromotion(BaseModel):
+    name: str = Field(min_length=1,max_length=60)
+
+class SkillActivation(BaseModel):
+    version: int | None = Field(default=None,ge=1)
+
+@app.post("/api/jobs/{job_id}/skill")
+def promote_skill(job_id: int,item: SkillPromotion):
+    try:
+        return procedural_memory.promote(queue,job_id,item.name)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc))
+
+@app.post("/api/skill-candidates/{candidate_id}/approve")
+def approve_skill_candidate(candidate_id: str,item: SkillPromotion):
+    try:
+        return skill_discovery.approve(queue,candidate_id,item.name)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc))
+
+class SkillEvaluation(BaseModel):
+    version: int = Field(ge=1)
+    task: str = Field(min_length=1,max_length=6000)
+    expected: str = Field(min_length=1,max_length=2000)
+
+@app.post("/api/skills/{skill_id}/evaluate")
+def evaluate_skill(skill_id: int,item: SkillEvaluation):
+    try:
+        return {"id":skill_evaluation.submit(queue,skill_id,item.version,item.task,item.expected)}
+    except ValueError as exc:
+        raise HTTPException(422,str(exc))
+
+class SkillDecision(BaseModel):
+    fingerprint: str = Field(min_length=64,max_length=64)
+    action: str
+
+@app.post("/api/skills/{skill_id}/decide")
+def decide_skill(skill_id: int,item: SkillDecision):
+    try:
+        return skill_lifecycle.decide(queue,skill_id,item.fingerprint,item.action)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc))
+
+@app.post("/api/skills/{skill_id}/activate")
+def activate_skill(skill_id: int,item: SkillActivation):
+    try:
+        return {"ok":procedural_memory.activate(queue,skill_id,item.version)}
+    except ValueError as exc:
+        raise HTTPException(422,str(exc))
+
 @app.post("/api/jobs/{job_id}/retry")
 def retry_job(job_id: int):
     if not queue.retry(job_id):
         raise HTTPException(409,"Only failed text tasks may be retried")
     return {"ok":True}
 
+@app.get("/api/evolution/{proposal_id}/preview")
+@app.post("/api/evolution/{proposal_id}/approve")
+def retired_campaign(proposal_id: int):
+    raise HTTPException(410,"External runtime campaigns are disabled")
+
 @app.post("/api/evolution/propose")
 def propose_improvement():
+    if not demo_mode.enabled() and not queue.local_enabled():
+        raise HTTPException(503,"Local-only evolution is paused")
     job=evolution.schedule(manual=True)
     if job is None:
         raise HTTPException(409,"Proposal already pending or daily limit reached")

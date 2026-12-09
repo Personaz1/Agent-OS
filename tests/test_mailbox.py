@@ -30,3 +30,31 @@ class MailboxTests(unittest.TestCase):
     def test_demo_disabled(self):
         with patch.dict(os.environ,{"AGENT_OS_DEMO":"1"}):
             self.assertIsNone(m.import_issue(m.TEST_REPO,self.issue,True))
+
+
+    def test_receipt_requires_opt_in_and_actual_result(self):
+        from unittest.mock import Mock
+        job=m.import_issue(m.TEST_REPO,self.issue,True)
+        q.claim()
+        q.finish(job,"kilo","arbitrary private output must not leave host")
+        with patch.dict(os.environ,{"AGENT_OS_MAILBOX_RECEIPT":"0"}):
+            self.assertFalse(m.receipt_ready())
+        with patch.dict(os.environ,{"AGENT_OS_MAILBOX_RECEIPT":"1"}):
+            self.assertTrue(m.receipt_ready())
+            user={"id":m.TEST_AUTHOR}
+            with patch.object(m,"gh_json",side_effect=[user,self.issue]), patch.object(m.subprocess,"run",return_value=Mock(stdout="")) as run:
+                self.assertTrue(m.publish_test_receipt())
+                self.assertEqual(run.call_count,2)
+                payload=run.call_args.kwargs["input"]
+                self.assertNotIn("arbitrary private output",payload)
+                self.assertIn(m.RECEIPT,payload)
+            with patch.object(m,"gh_json",side_effect=AssertionError("duplicate")):
+                self.assertFalse(m.publish_test_receipt())
+
+    def test_receipt_rejects_wrong_authorized_account(self):
+        job=m.import_issue(m.TEST_REPO,self.issue,True)
+        q.claim()
+        q.finish(job,"kilo","ok")
+        with patch.dict(os.environ,{"AGENT_OS_MAILBOX_RECEIPT":"1"}),patch.object(m,"gh_json",return_value={"id":1}),patch.object(m.subprocess,"run",side_effect=AssertionError("must not publish")):
+            with self.assertRaises(PermissionError):
+                m.publish_test_receipt()

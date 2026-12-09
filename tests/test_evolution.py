@@ -35,3 +35,14 @@ class EvolutionTests(unittest.TestCase):
     def test_no_automatic_empty_queue(self):
         with patch.dict("os.environ",{"AGENT_OS_EVOLUTION_ENABLE":"1"}):
             self.assertIsNone(e.schedule())
+
+
+    def test_proposal_uses_transport_metrics_only(self):
+        with q.observe_provider("kilo"):
+            pass
+        q.enqueue("private","SECRET-EXAMPLE",source="inbox:1")
+        e.schedule(manual=True)
+        prompt=q.jobs()[0]["prompt"]
+        self.assertIn("Observed provider transport health",prompt)
+        self.assertIn("'successes': 1",prompt)
+        self.assertNotIn("SECRET-EXAMPLE",prompt)

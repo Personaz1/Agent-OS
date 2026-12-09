@@ -41,9 +41,24 @@ class RuntimeTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 r.build_command("opencode","demo","test")
 
+    def test_retired_runtime_rejected(self):
+        with patch.dict("os.environ",{"AGENT_OS_HERMES_IMAGE":"sha256:"+"b"*64}):
+            with self.assertRaises(ValueError):
+                r.build_command("hermes","demo","test")
+
+    def test_independent_smoke_readback(self):
+        from subprocess import CompletedProcess
+        expected=b"verified\n"
+        with patch.object(r.subprocess,"run",return_value=CompletedProcess([],0,stdout=expected)) as run:
+            r.verify_smoke_file("test-container",expected)
+            self.assertEqual(run.call_args.args[0][:3],["docker","exec","test-container"])
+        with patch.object(r.subprocess,"run",return_value=CompletedProcess([],0,stdout=b"wrong")):
+            with self.assertRaises(RuntimeError):
+                r.verify_smoke_file("test-container",expected)
+
     def test_unimplemented(self):
         with self.assertRaises(ValueError):
-            r.build_command("hermes","demo","test")
+            r.build_command("goose","demo","test")
 
 if __name__=="__main__":
     unittest.main()

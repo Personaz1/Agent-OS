@@ -1,0 +1,30 @@
+{
+  "retrieved_on": "2026-12-07",
+  "retrieval": "GitHub official REST response via web index; source cached approximately three days",
+  "records": [
+    {
+      "id": "release:465813274",
+      "source": "github",
+      "kind": "stable-release",
+      "title": "NousResearch/hermes-agent v0.23.6",
+      "url": "https://github.com/NousResearch/hermes-agent/releases/tag/v0.23.6",
+      "api_url": "https://api.github.com/repos/NousResearch/hermes-agent/releases/latest",
+      "date": "2026-12-02",
+      "metadata": {
+        "repo": "NousResearch/hermes-agent",
+        "tag": "v0.23.6",
+        "published_at": "2026-12-02T05:35:59Z",
+        "release_notes_date": "2026-12-01",
+        "target_commitish": "a6d60eda2aa6d0bf59189a79647ca8e35600a141",
+        "prerelease": false,
+        "immutable": true
+      },
+      "evidence_status": "Official release metadata verified; runtime behavior not tested"
+    }
+  ],
+  "limitations": [
+    "Crossref and Hugging Face API retrieval unavailable in current environment",
+    "Not a live run of research_collect.py",
+    "Not a complete survey of recent releases"
+  ]
+}
