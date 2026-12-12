@@ -1,0 +1,119 @@
+{
+  "contract": "unordered_typed_document_rows_v1",
+  "evidence": "synthetic_offline",
+  "external_model_calls": 0,
+  "exact_serialized": {
+    "families": {
+      "positive": {
+        "correct": 1,
+        "total": 2
+      },
+      "negative": {
+        "correct": 5,
+        "total": 5
+      }
+    },
+    "preflight_passed": false,
+    "cases": [
+      {
+        "case": "as_listed",
+        "family": "positive",
+        "expected": "accepted",
+        "actual": "accepted"
+      },
+      {
+        "case": "reordered_rows_and_fields",
+        "family": "positive",
+        "expected": "accepted",
+        "actual": "rejected"
+      },
+      {
+        "case": "right_sum_wrong_rows",
+        "family": "negative",
+        "expected": "rejected",
+        "actual": "rejected"
+      },
+      {
+        "case": "right_value_wrong_citation",
+        "family": "negative",
+        "expected": "rejected",
+        "actual": "rejected"
+      },
+      {
+        "case": "duplicate_extra_row",
+        "family": "negative",
+        "expected": "rejected",
+        "actual": "rejected"
+      },
+      {
+        "case": "missing_row",
+        "family": "negative",
+        "expected": "rejected",
+        "actual": "rejected"
+      },
+      {
+        "case": "string_instead_of_int",
+        "family": "negative",
+        "expected": "rejected",
+        "actual": "rejected"
+      }
+    ]
+  },
+  "typed": {
+    "families": {
+      "positive": {
+        "correct": 2,
+        "total": 2
+      },
+      "negative": {
+        "correct": 5,
+        "total": 5
+      }
+    },
+    "preflight_passed": true,
+    "cases": [
+      {
+        "case": "as_listed",
+        "family": "positive",
+        "expected": "accepted",
+        "actual": "accepted"
+      },
+      {
+        "case": "reordered_rows_and_fields",
+        "family": "positive",
+        "expected": "accepted",
+        "actual": "accepted"
+      },
+      {
+        "case": "right_sum_wrong_rows",
+        "family": "negative",
+        "expected": "rejected",
+        "actual": "rejected"
+      },
+      {
+        "case": "right_value_wrong_citation",
+        "family": "negative",
+        "expected": "rejected",
+        "actual": "rejected"
+      },
+      {
+        "case": "duplicate_extra_row",
+        "family": "negative",
+        "expected": "rejected",
+        "actual": "rejected"
+      },
+      {
+        "case": "missing_row",
+        "family": "negative",
+        "expected": "rejected",
+        "actual": "rejected"
+      },
+      {
+        "case": "string_instead_of_int",
+        "family": "negative",
+        "expected": "rejected",
+        "actual": "rejected"
+      }
+    ]
+  }
+}
