@@ -1,0 +1,546 @@
+{
+  "evidence": "synthetic_only",
+  "actual_model_calls": 0,
+  "single": {
+    "ledger": [
+      {
+        "task_id": "synthetic-00",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 22
+      },
+      {
+        "task_id": "synthetic-01",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 22
+      },
+      {
+        "task_id": "synthetic-02",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 22
+      },
+      {
+        "task_id": "synthetic-03",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 22
+      },
+      {
+        "task_id": "synthetic-04",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 22
+      },
+      {
+        "task_id": "synthetic-05",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 22
+      },
+      {
+        "task_id": "synthetic-06",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 22
+      },
+      {
+        "task_id": "synthetic-07",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 22
+      },
+      {
+        "task_id": "synthetic-08",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 22
+      },
+      {
+        "task_id": "synthetic-09",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 22
+      },
+      {
+        "task_id": "synthetic-10",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 22
+      },
+      {
+        "task_id": "synthetic-11",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 22
+      },
+      {
+        "task_id": "synthetic-12",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 22
+      },
+      {
+        "task_id": "synthetic-13",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 22
+      },
+      {
+        "task_id": "synthetic-14",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 22
+      },
+      {
+        "task_id": "synthetic-15",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 22
+      },
+      {
+        "task_id": "synthetic-16",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 22
+      },
+      {
+        "task_id": "synthetic-17",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 22
+      },
+      {
+        "task_id": "synthetic-18",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 22
+      },
+      {
+        "task_id": "synthetic-19",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 22
+      },
+      {
+        "task_id": "synthetic-20",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 23
+      },
+      {
+        "task_id": "synthetic-21",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 23
+      },
+      {
+        "task_id": "synthetic-22",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 23
+      },
+      {
+        "task_id": "synthetic-23",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 23
+      },
+      {
+        "task_id": "synthetic-24",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 23
+      },
+      {
+        "task_id": "synthetic-25",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 23
+      },
+      {
+        "task_id": "synthetic-26",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 23
+      },
+      {
+        "task_id": "synthetic-27",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 23
+      },
+      {
+        "task_id": "synthetic-28",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 23
+      },
+      {
+        "task_id": "synthetic-29",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 23
+      },
+      {
+        "task_id": "synthetic-30",
+        "outcome": "rejected",
+        "calls_attempted": 1,
+        "human_verification_seconds": 23
+      },
+      {
+        "task_id": "synthetic-31",
+        "outcome": "rejected",
+        "calls_attempted": 1,
+        "human_verification_seconds": 23
+      },
+      {
+        "task_id": "synthetic-32",
+        "outcome": "rejected",
+        "calls_attempted": 1,
+        "human_verification_seconds": 23
+      },
+      {
+        "task_id": "synthetic-33",
+        "outcome": "rejected",
+        "calls_attempted": 1,
+        "human_verification_seconds": 23
+      },
+      {
+        "task_id": "synthetic-34",
+        "outcome": "rejected",
+        "calls_attempted": 1,
+        "human_verification_seconds": 23
+      },
+      {
+        "task_id": "synthetic-35",
+        "outcome": "rejected",
+        "calls_attempted": 1,
+        "human_verification_seconds": 23
+      },
+      {
+        "task_id": "synthetic-36",
+        "outcome": "rejected",
+        "calls_attempted": 2,
+        "human_verification_seconds": 23
+      },
+      {
+        "task_id": "synthetic-37",
+        "outcome": "rejected",
+        "calls_attempted": 2,
+        "human_verification_seconds": 23
+      },
+      {
+        "task_id": "synthetic-38",
+        "outcome": "blocked",
+        "calls_attempted": 2,
+        "human_verification_seconds": 23
+      },
+      {
+        "task_id": "synthetic-39",
+        "outcome": "blocked",
+        "calls_attempted": 2,
+        "human_verification_seconds": 23
+      }
+    ],
+    "metrics": {
+      "assigned_tasks": 40,
+      "outcomes": {
+        "accepted": 30,
+        "rejected": 8,
+        "blocked": 2,
+        "unverified": 0
+      },
+      "model_calls_attempted": 44,
+      "known_verification_seconds_by_outcome": {
+        "accepted": 670,
+        "rejected": 184,
+        "blocked": 46,
+        "unverified": 0
+      },
+      "tasks_with_unknown_seconds_by_outcome": {
+        "accepted": 0,
+        "rejected": 0,
+        "blocked": 0,
+        "unverified": 0
+      },
+      "total_human_verification_seconds": 900,
+      "one_time_checker_setup_seconds": null,
+      "strict_acceptance_rate": 0.75,
+      "accepted_per_100_attempted_calls": 68.18181818181819,
+      "verification_seconds_per_accepted_task": 30.0
+    }
+  },
+  "paired": {
+    "ledger": [
+      {
+        "task_id": "synthetic-00",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 7
+      },
+      {
+        "task_id": "synthetic-01",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 7
+      },
+      {
+        "task_id": "synthetic-02",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 7
+      },
+      {
+        "task_id": "synthetic-03",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 7
+      },
+      {
+        "task_id": "synthetic-04",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 7
+      },
+      {
+        "task_id": "synthetic-05",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 7
+      },
+      {
+        "task_id": "synthetic-06",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 7
+      },
+      {
+        "task_id": "synthetic-07",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 7
+      },
+      {
+        "task_id": "synthetic-08",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 7
+      },
+      {
+        "task_id": "synthetic-09",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 7
+      },
+      {
+        "task_id": "synthetic-10",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 7
+      },
+      {
+        "task_id": "synthetic-11",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 7
+      },
+      {
+        "task_id": "synthetic-12",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 7
+      },
+      {
+        "task_id": "synthetic-13",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 7
+      },
+      {
+        "task_id": "synthetic-14",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 7
+      },
+      {
+        "task_id": "synthetic-15",
+        "outcome": "accepted",
+        "calls_attempted": 1,
+        "human_verification_seconds": 7
+      },
+      {
+        "task_id": "synthetic-16",
+        "outcome": "accepted",
+        "calls_attempted": 2,
+        "human_verification_seconds": 7
+      },
+      {
+        "task_id": "synthetic-17",
+        "outcome": "accepted",
+        "calls_attempted": 2,
+        "human_verification_seconds": 7
+      },
+      {
+        "task_id": "synthetic-18",
+        "outcome": "accepted",
+        "calls_attempted": 2,
+        "human_verification_seconds": 7
+      },
+      {
+        "task_id": "synthetic-19",
+        "outcome": "accepted",
+        "calls_attempted": 2,
+        "human_verification_seconds": 7
+      },
+      {
+        "task_id": "synthetic-20",
+        "outcome": "accepted",
+        "calls_attempted": 2,
+        "human_verification_seconds": 8
+      },
+      {
+        "task_id": "synthetic-21",
+        "outcome": "accepted",
+        "calls_attempted": 2,
+        "human_verification_seconds": 8
+      },
+      {
+        "task_id": "synthetic-22",
+        "outcome": "accepted",
+        "calls_attempted": 2,
+        "human_verification_seconds": 8
+      },
+      {
+        "task_id": "synthetic-23",
+        "outcome": "accepted",
+        "calls_attempted": 2,
+        "human_verification_seconds": 8
+      },
+      {
+        "task_id": "synthetic-24",
+        "outcome": "accepted",
+        "calls_attempted": 2,
+        "human_verification_seconds": 8
+      },
+      {
+        "task_id": "synthetic-25",
+        "outcome": "accepted",
+        "calls_attempted": 2,
+        "human_verification_seconds": 8
+      },
+      {
+        "task_id": "synthetic-26",
+        "outcome": "accepted",
+        "calls_attempted": 2,
+        "human_verification_seconds": 8
+      },
+      {
+        "task_id": "synthetic-27",
+        "outcome": "accepted",
+        "calls_attempted": 2,
+        "human_verification_seconds": 8
+      },
+      {
+        "task_id": "synthetic-28",
+        "outcome": "accepted",
+        "calls_attempted": 2,
+        "human_verification_seconds": 8
+      },
+      {
+        "task_id": "synthetic-29",
+        "outcome": "accepted",
+        "calls_attempted": 2,
+        "human_verification_seconds": 8
+      },
+      {
+        "task_id": "synthetic-30",
+        "outcome": "accepted",
+        "calls_attempted": 2,
+        "human_verification_seconds": 8
+      },
+      {
+        "task_id": "synthetic-31",
+        "outcome": "accepted",
+        "calls_attempted": 2,
+        "human_verification_seconds": 8
+      },
+      {
+        "task_id": "synthetic-32",
+        "outcome": "accepted",
+        "calls_attempted": 2,
+        "human_verification_seconds": 8
+      },
+      {
+        "task_id": "synthetic-33",
+        "outcome": "accepted",
+        "calls_attempted": 2,
+        "human_verification_seconds": 8
+      },
+      {
+        "task_id": "synthetic-34",
+        "outcome": "accepted",
+        "calls_attempted": 2,
+        "human_verification_seconds": 8
+      },
+      {
+        "task_id": "synthetic-35",
+        "outcome": "accepted",
+        "calls_attempted": 2,
+        "human_verification_seconds": 8
+      },
+      {
+        "task_id": "synthetic-36",
+        "outcome": "rejected",
+        "calls_attempted": 2,
+        "human_verification_seconds": 8
+      },
+      {
+        "task_id": "synthetic-37",
+        "outcome": "rejected",
+        "calls_attempted": 2,
+        "human_verification_seconds": 8
+      },
+      {
+        "task_id": "synthetic-38",
+        "outcome": "blocked",
+        "calls_attempted": 2,
+        "human_verification_seconds": 8
+      },
+      {
+        "task_id": "synthetic-39",
+        "outcome": "blocked",
+        "calls_attempted": 2,
+        "human_verification_seconds": 8
+      }
+    ],
+    "metrics": {
+      "assigned_tasks": 40,
+      "outcomes": {
+        "accepted": 36,
+        "rejected": 2,
+        "blocked": 2,
+        "unverified": 0
+      },
+      "model_calls_attempted": 64,
+      "known_verification_seconds_by_outcome": {
+        "accepted": 268,
+        "rejected": 16,
+        "blocked": 16,
+        "unverified": 0
+      },
+      "tasks_with_unknown_seconds_by_outcome": {
+        "accepted": 0,
+        "rejected": 0,
+        "blocked": 0,
+        "unverified": 0
+      },
+      "total_human_verification_seconds": 300,
+      "one_time_checker_setup_seconds": null,
+      "strict_acceptance_rate": 0.9,
+      "accepted_per_100_attempted_calls": 56.25,
+      "verification_seconds_per_accepted_task": 8.333333333333334
+    }
+  }
+}

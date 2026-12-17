@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "observations": [
+    {
+      "provider": "ovhcloud",
+      "model": "Olala-v1.0-mini-7A1B",
+      "auth": "none",
+      "automatic_retries": 0,
+      "catalog": {
+        "url": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/models",
+        "checked_at": "2026-12-07T23:11:46+00:00",
+        "http": 200,
+        "retry_after": null,
+        "body_state": "json",
+        "elapsed_ms": 2849
+      },
+      "inference": {
+        "url": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
+        "checked_at": "2026-12-07T23:11:49+00:00",
+        "http": 200,
+        "retry_after": null,
+        "body_state": "json",
+        "elapsed_ms": 2940
+      },
+      "finish_reason": "stop",
+      "exact": true,
+      "usable_text": true,
+      "result": "verified_inference_exact"
+    },
+    {
+      "provider": "ai_horde",
+      "model": "koboldcpp/gemma-4-E4B-it",
+      "auth": "none",
+      "automatic_retries": 0,
+      "catalog": {
+        "url": "https://oai.stablehorde.net/v1/models",
+        "checked_at": "2026-12-07T23:11:46+00:00",
+        "http": 200,
+        "retry_after": null,
+        "body_state": "json",
+        "elapsed_ms": 3789
+      },
+      "inference": {
+        "url": "https://oai.stablehorde.net/v1/chat/completions",
+        "checked_at": "2026-12-07T23:11:50+00:00",
+        "http": 200,
+        "retry_after": null,
+        "body_state": "json",
+        "elapsed_ms": 15486
+      },
+      "finish_reason": "stop",
+      "exact": true,
+      "usable_text": true,
+      "result": "verified_inference_exact"
+    },
+    {
+      "provider": "ovhcloud",
+      "model": "Olala-v1.0-mini-7A1B",
+      "auth": "none",
+      "automatic_retries": 0,
+      "catalog": {
+        "url": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/models",
+        "checked_at": "2026-12-07T23:12:18+00:00",
+        "http": 200,
+        "retry_after": null,
+        "body_state": "json",
+        "elapsed_ms": 2605
+      },
+      "first": {
+        "url": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
+        "checked_at": "2026-12-07T23:12:21+00:00",
+        "http": 429,
+        "retry_after": "2076456",
+        "body_state": "json",
+        "elapsed_ms": 3778,
+        "finish_reason": null,
+        "cost_usd_reported": null,
+        "error_code": null,
+        "limit_scope": null,
+        "arguments_verified": false
+      },
+      "result": "tool_turn_unverified"
+    }
+  ],
+  "prior_checks": {
+    "kilo": "../tool-roundtrip.json and ../mini-bench.json",
+    "pollinations_classic": "../tool-roundtrip.json",
+    "groq": "owner reported live inference; no fresh keyless run",
+    "gemini": "owner reported live inference; no fresh keyless run",
+    "openrouter": "owner reported authorization and 429; this iteration verified GET only and did not observe the error body",
+    "cloudflare": "prepared adapter, no live inference observed"
+  }
+}

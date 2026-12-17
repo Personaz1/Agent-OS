@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "as_of_utc": "2026-12-07",
+  "scope": "Benign scoped development/analysis tasks; inference billing separate. Documentation only; no runners activated.",
+  "default_enabled": false,
+  "environments": [
+    {"id":"github_codespaces_personal_free","class":"recurring_dev_only","monthly":{"core_hours":120,"storage_gb_month":15},"session_max_h":12,"idle_min_default":30,"auth":"repository/account authorization; Codespaces write for create","hard_zero_guard":"no payment method or separately verified stopping budget","fit":"ephemeral dev sandbox, not persistent arbitrary job service","docs":["https://docs.github.com/en/billing/reference/product-usage-included","https://docs.github.com/en/billing/concepts/product-billing/github-codespaces","https://docs.github.com/en/rest/codespaces/codespaces"]},
+    {"id":"github_actions","class":"repo_ci_only","monthly_private":{"included_compute_usd":12,"artifact_storage_mb":500},"session_max_h":6,"auth":"GitHub repository with permitted workflows","fit":"repo-related CI only; terms bar unrelated general compute and service workloads","docs":["https://docs.github.com/en/billing/reference/product-usage-included","https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features","https://docs.github.com/en/actions/reference/limits"]},
+    {"id":"cloudflare_workers_free","class":"recurring_restricted_control_plane","daily":{"requests":100000},"cpu_ms_per_request":10,"auth":"Cloudflare account","fit":"HTTP/JS/Wasm adapters and coordination; not an arbitrary POSIX agent environment. Containers require paid plan.","docs":["https://developers.cloudflare.com/workers/platform/limits/","https://developers.cloudflare.com/containers/pricing/"]},
+    {"id":"modal_starter","class":"candidate_recurring_credit_overage_risk","monthly":{"usage_credit_usd":30},"auth":"Modal token","hard_zero_guard":"independently verify enforced workspace net-spend cap at $0, gross cap with margin and halt on unknown; do not activate from credits alone","fit":"ephemeral sandbox after guard verification; use network block or allowlist, timeout and no secrets","docs":["https://modal.com/pricing","https://modal.com/docs/guide/budgets","https://modal.com/docs/sdk/py/latest/Sandbox","https://modal.com/docs/guide/sandbox-networking"]},
+    {"id":"e2b","class":"one_time_hobby_credit","one_time_credit_usd":100,"session_max_h":1,"auth":"account key","fit":"evaluation only; not recurring capacity","docs":["https://e2b.dev/pricing"]},
+    {"id":"daytona","class":"one_time_trial","one_time_credit_usd":200,"auth":"account key","fit":"trial only; do not assume free tier sandbox-level egress isolation","docs":["https://www.daytona.io/pricing","https://www.daytona.io/docs/billing/","https://www.daytona.io/docs/en/network-limits/"]}
+  ]
+}

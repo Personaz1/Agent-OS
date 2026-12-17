@@ -1,0 +1,230 @@
+{
+  "schema_version": 1,
+  "as_of_utc": "2026-12-07",
+  "unit_of_count": "provider routes, not model IDs or independent capacity; independent underlying pools only if evidenced",
+  "automatic_activation": false,
+  "routes": [
+    {
+      "id": "kilo",
+      "evidence": "dot_prior_live_verified",
+      "upstream": "gateway, Nvidia/Liquid and others; overlaps OpenRouter",
+      "cost_scope": "public synthetic only; anonymous free model with live zero-price metadata",
+      "docs": "https://kilo.ai/docs/gateway/models-and-providers"
+    },
+    {
+      "id": "pollinations_classic",
+      "evidence": "dot_prior_live_verified",
+      "upstream": "legacy gateway; do not assume hidden upstream isolation",
+      "cost_scope": "anonymous Classic endpoint, 100 replies/day per IP, 45 seconds apart, no payment challenge",
+      "docs": "https://github.com/pollinations/pollinations/blob/master/APIDOCS.md"
+    },
+    {
+      "id": "groq",
+      "evidence": "owner_reported_live_not_retested",
+      "upstream": "GroqCloud",
+      "cost_scope": "unbilled Free org, actual quota and model limits; no keys requested",
+      "docs": "https://console.groq.com/docs/rate-limits"
+    },
+    {
+      "id": "gemini",
+      "evidence": "owner_reported_live_not_retested",
+      "upstream": "Google",
+      "cost_scope": "unbilled eligible project, regional Terms and features must be reviewed",
+      "docs": "https://ai.google.dev/gemini-api/docs/pricing"
+    },
+    {
+      "id": "ovhcloud",
+      "evidence": "dot_this_iteration_live_verified",
+      "upstream": "OVHcloud for Olala",
+      "model": "Olala-v1.0-mini-7A1B",
+      "endpoint": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
+      "cost_scope": "anonymous on catalog zero-price model; docs 2 RPM per IP per model; observed 429 on tool probe, honor retry hint",
+      "docs": "https://docs.ovhcloud.com/en/guides/public-cloud/ai-machine-learning/ai-endpoints-getting-started"
+    },
+    {
+      "id": "ai_horde",
+      "evidence": "dot_this_iteration_live_verified",
+      "upstream": "volunteer community independently operated",
+      "model": "koboldcpp/gemma-4-E4B-it",
+      "endpoint": "https://oai.stablehorde.net/v1/chat/completions",
+      "cost_scope": "documented anonymous best effort, volunteer queue; available worker count is not concurrency per user",
+      "docs": "https://oai.stablehorde.net/docs"
+    },
+    {
+      "id": "openrouter",
+      "evidence": "catalog_verified_owner_reported_inference_429",
+      "upstream": "gateway; the sampled Nvidia and Liquid routes overlap Kilo, Gemma routes via Google AI Studio",
+      "cost_scope": "buy nothing; documented 20 RPM/50 RPD in no-purchase :free policy, model or upstream limits can be stricter",
+      "docs": "https://openrouter.ai/docs/api_reference/limits"
+    },
+    {
+      "id": "cloudflare",
+      "evidence": "documented_adapter_prepared_no_live_inference",
+      "upstream": "Workers AI",
+      "cost_scope": "Workers Free only; 10000 Neurons/day account allocation; no keys requested",
+      "docs": "https://developers.cloudflare.com/workers-ai/platform/pricing/"
+    },
+    {
+      "id": "z_ai_international",
+      "evidence": "documented_key_required",
+      "upstream": "Z.AI international service",
+      "model": "glm-4.7-flash",
+      "endpoint": "https://api.z.ai/api/paas/v4/chat/completions",
+      "cost_scope": "only exact free Flash models; FlashX not free; quota requires account attestation; no probe",
+      "docs": "https://docs.z.ai/guides/overview/pricing"
+    },
+    {
+      "id": "modelscope",
+      "evidence": "documented_key_region_required",
+      "upstream": "service routing not independently established for each model",
+      "endpoint": "https://api-inference.modelscope.cn/v1/chat/completions",
+      "cost_scope": "up to 2000 cumulative daily calls documented; confirm exact model/region/account; no probe",
+      "docs": "https://modelscope.cn/posts/1409"
+    },
+    {
+      "id": "synap",
+      "evidence": "documented_key_requires_term_reconciliation",
+      "upstream": "publisher claims its own GPUs for allowed free-model route",
+      "model": "qwen3-coder-30b",
+      "endpoint": "https://synap402.com/v1/chat/completions",
+      "cost_scope": "publisher pages disagree; cautious later allowance 50000 tokens and 10 requests/day after intro period, account/IP/global sharing; no key, funding or payment capability",
+      "docs": "https://linkrra.com/ai/docs.html",
+      "limits_note": "https://linkrra.com/ai/claude-code.html"
+    },
+    {
+      "id": "ibm_watsonx",
+      "evidence": "documented_lite_account_required",
+      "upstream": "IBM",
+      "cost_scope": "Lite 300000 foundation-model tokens/month; free-account conditions and account verification required",
+      "docs": "https://www.ibm.com/docs/en/watsonx/saas?topic=cloud-watsonxai-runtime-plans"
+    },
+    {
+      "id": "vercel_ai_gateway",
+      "evidence": "documented_account_required",
+      "upstream": "gateway, no independent inference quota assumed",
+      "cost_scope": "$5 credits monthly for eligible unpaid-team routes; no credits purchase/auto-reload",
+      "docs": "https://vercel.com/docs/ai-gateway/pricing"
+    },
+    {
+      "id": "sensenova",
+      "evidence": "free_beta_only_region_unverified",
+      "upstream": "SenseTime",
+      "cost_scope": "¥0/month beta; 1500 calls/model per 5 h for eligible models in FAQ; endpoint eligibility not validated",
+      "docs": "https://www.sensetime.com/en/faq"
+    },
+    {
+      "id": "llm7",
+      "evidence": "excluded_current_terms",
+      "upstream": "gateway",
+      "cost_scope": "Nov 30 terms require key and describe paid usage; downstream redistribution and proxying restricted absent approval; catalog GET does not change this",
+      "docs": "https://github.com/chigwell/llm7.io/blob/main/TERMS.md"
+    },
+    {
+      "id": "chutes",
+      "evidence": "excluded_no_free_plan",
+      "cost_scope": "FAQ expressly says no free tier",
+      "docs": "https://chutes.ai/pricing"
+    },
+    {
+      "id": "nebius",
+      "evidence": "excluded_startup_credit_only",
+      "cost_scope": "$25 applicant credit advertised, recurring free not evidenced",
+      "docs": "https://dev.nebius.com/builders"
+    },
+    {
+      "id": "scaleway",
+      "evidence": "excluded_automatic_overage",
+      "cost_scope": "first million eligible tokens free; automatic further billing and no verified renewal",
+      "docs": "https://www.scaleway.com/en/docs/generative-apis/faq/"
+    },
+    {
+      "id": "alibaba_model_studio",
+      "evidence": "excluded_time_limited_region",
+      "cost_scope": "Singapore onboarding free quota expires after 90 days; CLI-specific OAuth not portable",
+      "docs": "https://www.alibabacloud.com/help/en/model-studio/new-free-quota"
+    },
+    {
+      "id": "puter",
+      "evidence": "excluded_end_user_pays",
+      "cost_scope": "developer does not pay, user is the payer; not a global no-cost guarantee",
+      "docs": "https://docs.puter.com/user-pays-model/"
+    },
+    {
+      "id": "novita",
+      "evidence": "unconfirmed_available_credit_required",
+      "cost_scope": "official introduction requires valid key and available credit; no independent recurring entitlement attested",
+      "docs": "https://docs.novita.ai/guides/introduction"
+    },
+    {
+      "id": "munito",
+      "evidence": "documented_verified_phone_and_key_required",
+      "upstream": "Munito-hosted model endpoints; do not assume alternate regions independent",
+      "model": "qwen/qwen3.8-27b",
+      "endpoint": "https://api.eu.munito.ai/inference/v1/chat/completions",
+      "free_quota": {
+        "scope": "organization_and_model",
+        "max_daily_tokens": 4000000,
+        "reset": "00:00 UTC",
+        "rpm": 15,
+        "input_tpm": 30000,
+        "output_tpm": 4000,
+        "joint_context": 256000
+      },
+      "capability_evidence": {
+        "tool_calls": "documented",
+        "json_schema": "documented",
+        "reasoning_efforts": [
+          "low",
+          "medium",
+          "xhigh"
+        ],
+        "inference": "not_tested"
+      },
+      "cost_scope": "free tier on spare capacity, no balance/card/automatic top-up or paid overflow; verified phone and API key required",
+      "docs": "https://docs.munito.ai/rate-limits",
+      "model_docs": "https://docs.munito.ai/models/qwen-qwen3-8-27b",
+      "billing_docs": "https://docs.munito.ai/pricing"
+    },
+    {
+      "id": "free_ai",
+      "evidence": "documented_email_and_key_required",
+      "upstream": "self-hosted qwen7b only in initial candidate; premium/BYOK excluded",
+      "model": "qwen7b",
+      "endpoint": "https://api.free.ai/v1/chat/",
+      "free_quota": {
+        "daily_free_pool_units": 30000,
+        "monthly_api_requests": 1000,
+        "rpm": 60,
+        "scope": "account/web_and_api_shared_credit"
+      },
+      "cost_scope": "verified email and API key, no card needed per docs; no premium routes; vendor credit units are not raw LLM throughput",
+      "docs": "https://free.ai/api/"
+    },
+    {
+      "id": "llm_kiwi",
+      "evidence": "documented_account_and_key_required",
+      "upstream": "hrllm direct model option; actual inference operator and independence not verified",
+      "model": "hrllm",
+      "endpoint": "https://api.llm.kiwi/v1/chat/completions",
+      "free_quota": {
+        "scope": "provider runtime headers; no numeric allowance published"
+      },
+      "cost_scope": "€0 no-card plan and dashboard API key; not recommended to auto-enable dynamic auto",
+      "docs": "https://llm.kiwi/pricing",
+      "limits_docs": "https://docs.llm.kiwi/limits"
+    },
+    {
+      "id": "sea_lion",
+      "evidence": "evaluation_key_only_production_excluded",
+      "upstream": "AI Singapore prototype API",
+      "endpoint": "https://api.sea-lion.ai/v1/chat/completions",
+      "free_quota": {
+        "scope": "user",
+        "rpm_documented": 10
+      },
+      "cost_scope": "trial key explicitly not intended for production; do not count as recurring production fallback",
+      "docs": "https://docs.sea-lion.ai/guides/inferencing/api",
+      "terms_evidence": "https://sea-lion.ai/blog/announcing-sea-lion-v5-our-largest-model-frontier-level-performance-and-open/"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "checked_date_utc": "2026-12-08",
+  "integration_git_ref": "agent-os/live-swarm",
+  "integration_head": "dbc3f3d620ec75f1baea969f39de6b61c5d81fae",
+  "scope": "Public GitHub snapshot only; not a claim about a local installation. No inference sent for this audit.",
+  "models": [
+    {
+      "id": "Qwen3.8-27B",
+      "role": "cloud-mailbox adapter fallback",
+      "sends_credentials": false,
+      "published_usd_per_million": {
+        "input": 0.47,
+        "output": 3.19
+      },
+      "anonymous_exact_id_inference": "unverified",
+      "recommendation": "hold_auto_free_admission_until_exact_id_eligibility_confirmed"
+    },
+    {
+      "id": "Qwen3.6-27B",
+      "role": "documented fallback name, not active adapter model at inspected head",
+      "end_of_life": "2027-02-10",
+      "anonymous_exact_id_inference": "unverified"
+    },
+    {
+      "id": "Olala-v1.0-mini-7A1B",
+      "role": "research-tested, not adapter default",
+      "published_price_class": "Free",
+      "anonymous_exact_id_inference": "one_text_response_verified",
+      "tool_roundtrip": "not_verified",
+      "hold": {
+        "http": 429,
+        "scope": "unknown",
+        "observed_utc": "2026-12-07T23:12:21Z",
+        "retry_after_seconds": 2076456,
+        "not_before_utc": "2026-12-31T23:59:57.000Z",
+        "allow_alternate_ip_or_account": false
+      }
+    }
+  ],
+  "implementation_next_step": "Compare actual deployed checkout to the pinned public ref and require current free eligibility for the exact ID before automatic fallback. Do not retry around the recorded hold. No charges or denial for anonymous Qwen3.8 were observed.",
+  "sources": [
+    "https://github.com/Personaz1/Agent-OS/blob/dbc3f3d620ec75f1baea969f39de6b61c5d81fae/free_providers.py#L11-L25",
+    "https://github.com/Personaz1/Agent-OS/blob/dbc3f3d620ec75f1baea969f39de6b61c5d81fae/docs/CONTROL_CHANNELS.md#L65-L79",
+    "https://www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/",
+    "https://docs.ovhcloud.com/es/guides/public-cloud/ai-machine-learning/ai-endpoints-billing",
+    "https://docs.ovhcloud.com/en/guides/public-cloud/ai-machine-learning/ai-endpoints-getting-started",
+    "https://github.com/Personaz1/Agent-OS/blob/21b949c48c15e065e5768a504df3146de7d46546/research/dot/free_compute/live-evidence.json"
+  ]
+}

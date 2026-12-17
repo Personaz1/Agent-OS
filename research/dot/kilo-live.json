@@ -1,0 +1,31 @@
+{
+  "provider": "kilo",
+  "model": "liquid/lfm-3-1.7b:free",
+  "endpoint": "https://ai-gateway.kilo.ai/api/v1/chat/completions",
+  "authorization": "none",
+  "observations": [
+    {
+      "checked_at_utc": "2026-12-07T14:57:02Z",
+      "test": "exact-word synthetic smoke, no tools",
+      "max_completion_tokens_requested": 128,
+      "http": 200,
+      "exact_match": true,
+      "finish_reason": "stop",
+      "elapsed_ms": 4103,
+      "prompt_tokens": 18,
+      "completion_tokens": 56,
+      "reasoning_tokens": 53,
+      "total_tokens": 74,
+      "provider_reported_cost_usd": 0,
+      "byok": false
+    },
+    {
+      "checked_date_utc": "2026-12-07",
+      "test": "synthetic local function schema; no function executed",
+      "http": 429,
+      "retry_after_s": 1,
+      "limit_source": "upstream_provider_shared_pool",
+      "outcome": "no live tool call verified"
+    }
+  ]
+}
