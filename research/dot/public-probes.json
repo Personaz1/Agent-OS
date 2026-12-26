@@ -1,0 +1,202 @@
+{
+  "kilo": {
+    "checked_at": "2026-12-07T14:59:37+00:00",
+    "elapsed_ms": 9111,
+    "endpoint": "https://ai-gateway.kilo.ai/api/v1/models",
+    "free_labels": [
+      {
+        "id": "recursive/flint-v1.1:free",
+        "may_train": true,
+        "tools_advertised": true
+      },
+      {
+        "id": "scaledown/toolcall:free",
+        "may_train": true,
+        "tools_advertised": true
+      },
+      {
+        "id": "liquid/lfm-3-1.7b:free",
+        "may_train": true,
+        "tools_advertised": true
+      },
+      {
+        "id": "particle-ai/particle-1:free",
+        "may_train": true,
+        "tools_advertised": true
+      },
+      {
+        "id": "nvidia/nemotron-3.5-super-vl:free",
+        "may_train": true,
+        "tools_advertised": true
+      },
+      {
+        "id": "nvidia/nemotron-3.5-lightning:free",
+        "may_train": true,
+        "tools_advertised": true
+      },
+      {
+        "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "may_train": true,
+        "tools_advertised": true
+      },
+      {
+        "id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "may_train": true,
+        "tools_advertised": true
+      }
+    ],
+    "http": 200,
+    "retry_after_s": null,
+    "row_count": 460
+  },
+  "opencode_zen": {
+    "checked_at": "2026-12-07T14:59:48+00:00",
+    "elapsed_ms": 2415,
+    "endpoint": "https://opencode.ai/inference/openai/v1/models",
+    "free_labels": [
+      {
+        "id": "mimo-v2.6-flash-free",
+        "may_train": null,
+        "tools_advertised": false
+      },
+      {
+        "id": "deepseek-v4.1-flash-free",
+        "may_train": null,
+        "tools_advertised": false
+      },
+      {
+        "id": "iceman-free",
+        "may_train": null,
+        "tools_advertised": false
+      },
+      {
+        "id": "flint-40b-free",
+        "may_train": null,
+        "tools_advertised": false
+      },
+      {
+        "id": "nemotron-3.5-super-vl-free",
+        "may_train": null,
+        "tools_advertised": false
+      },
+      {
+        "id": "jev-1.13-free",
+        "may_train": null,
+        "tools_advertised": false
+      },
+      {
+        "id": "nemotron-3.5-lightning-free",
+        "may_train": null,
+        "tools_advertised": false
+      },
+      {
+        "id": "hy4-flash-free",
+        "may_train": null,
+        "tools_advertised": false
+      },
+      {
+        "id": "seaglass-alpha-free",
+        "may_train": null,
+        "tools_advertised": false
+      },
+      {
+        "id": "subq-savant-1.4-free",
+        "may_train": null,
+        "tools_advertised": false
+      },
+      {
+        "id": "tinsel-alpha-free",
+        "may_train": null,
+        "tools_advertised": false
+      }
+    ],
+    "http": 200,
+    "retry_after_s": null,
+    "row_count": 111
+  },
+  "openrouter": {
+    "checked_at": "2026-12-07T14:59:46+00:00",
+    "elapsed_ms": 1922,
+    "endpoint": "https://openrouter.ai/api/v1/models",
+    "free_labels": [
+      {
+        "id": "~recursive/flint-latest:free",
+        "may_train": null,
+        "tools_advertised": true
+      },
+      {
+        "id": "recursive/flint-v1.1:free",
+        "may_train": null,
+        "tools_advertised": true
+      },
+      {
+        "id": "scaledown/toolcall:free",
+        "may_train": null,
+        "tools_advertised": true
+      },
+      {
+        "id": "liquid/lfm-3-1.7b:free",
+        "may_train": null,
+        "tools_advertised": true
+      },
+      {
+        "id": "particle-ai/particle-1:free",
+        "may_train": null,
+        "tools_advertised": true
+      },
+      {
+        "id": "nvidia/nemotron-3.5-super-vl:free",
+        "may_train": null,
+        "tools_advertised": true
+      },
+      {
+        "id": "nvidia/nemotron-3.5-lightning:free",
+        "may_train": null,
+        "tools_advertised": true
+      },
+      {
+        "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "may_train": null,
+        "tools_advertised": true
+      },
+      {
+        "id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "may_train": null,
+        "tools_advertised": true
+      },
+      {
+        "id": "google/gemma-4-26b-a4b-it:free",
+        "may_train": null,
+        "tools_advertised": true
+      },
+      {
+        "id": "google/gemma-4-31b-it:free",
+        "may_train": null,
+        "tools_advertised": true
+      }
+    ],
+    "http": 200,
+    "retry_after_s": null,
+    "row_count": 464
+  },
+  "pollinations_classic": {
+    "anonymous_model_listed": true,
+    "checked_at": "2026-12-07T14:59:50+00:00",
+    "completion": {
+      "checked_at": "2026-12-07T14:59:53+00:00",
+      "elapsed_ms": 6472,
+      "endpoint": "https://text.pollinations.ai/v1/chat/completions",
+      "exact_match": true,
+      "finish_reason": "stop",
+      "http": 200,
+      "model": "openai-fast",
+      "payment_mechanism_enabled": false,
+      "retry_after_s": null
+    },
+    "elapsed_ms": 2942,
+    "endpoint": "https://text.pollinations.ai/models",
+    "http": 200,
+    "model": "openai-fast",
+    "retry_after_s": null
+  }
+}

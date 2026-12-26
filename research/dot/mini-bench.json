@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "comparison": "Unreplicated, ordered, same fixture suite; not causal or production evidence.",
+  "runs": [
+    {
+      "attempted": 3,
+      "cases": [
+        {
+          "body_state": "json",
+          "checked_at": "2026-12-07T19:13:38+00:00",
+          "cost_usd_reported": 0,
+          "elapsed_ms": 4954,
+          "endpoint": "https://ai-gateway.kilo.ai/api/v1/chat/completions",
+          "error_code": null,
+          "finish_reason": "stop",
+          "http": 200,
+          "limit_scope": null,
+          "name": "extract_exact_json",
+          "retry_after_s": null,
+          "verdict": "pass"
+        },
+        {
+          "body_state": "json",
+          "checked_at": "2026-12-07T19:13:45+00:00",
+          "cost_usd_reported": 0,
+          "elapsed_ms": 5785,
+          "endpoint": "https://ai-gateway.kilo.ai/api/v1/chat/completions",
+          "error_code": null,
+          "finish_reason": "length",
+          "http": 200,
+          "limit_scope": null,
+          "name": "missing_field",
+          "retry_after_s": null,
+          "verdict": "unexpected_finish"
+        },
+        {
+          "body_state": "json",
+          "checked_at": "2026-12-07T19:13:53+00:00",
+          "cost_usd_reported": 0,
+          "elapsed_ms": 4990,
+          "endpoint": "https://ai-gateway.kilo.ai/api/v1/chat/completions",
+          "error_code": null,
+          "finish_reason": "length",
+          "http": 200,
+          "limit_scope": null,
+          "name": "constrained_choice",
+          "retry_after_s": null,
+          "verdict": "unexpected_finish"
+        }
+      ],
+      "catalog_check_utc": "2026-12-07T19:13:33+00:00",
+      "catalog_eligible": true,
+      "catalog_http": 200,
+      "median_http_200_ms": 4990,
+      "model": "nvidia/nemotron-3.5-lightning:free",
+      "passed": 1,
+      "planned": 3,
+      "provider": "kilo",
+      "schema_version": 1,
+      "scope": "one ordered set of three simple synthetic cases; not a reliability or SLO estimate",
+      "max_tokens": 384
+    },
+    {
+      "attempted": 3,
+      "cases": [
+        {
+          "body_state": "json",
+          "checked_at": "2026-12-07T19:14:11+00:00",
+          "completion_tokens": 274,
+          "cost_usd_reported": 0,
+          "elapsed_ms": 5343,
+          "endpoint": "https://ai-gateway.kilo.ai/api/v1/chat/completions",
+          "error_code": null,
+          "finish_reason": "stop",
+          "http": 200,
+          "limit_scope": null,
+          "name": "extract_exact_json",
+          "prompt_tokens": 55,
+          "reasoning_tokens": 253,
+          "retry_after_s": null,
+          "verdict": "pass"
+        },
+        {
+          "body_state": "json",
+          "checked_at": "2026-12-07T19:14:19+00:00",
+          "completion_tokens": 373,
+          "cost_usd_reported": 0,
+          "elapsed_ms": 6602,
+          "endpoint": "https://ai-gateway.kilo.ai/api/v1/chat/completions",
+          "error_code": null,
+          "finish_reason": "stop",
+          "http": 200,
+          "limit_scope": null,
+          "name": "missing_field",
+          "prompt_tokens": 64,
+          "reasoning_tokens": 359,
+          "retry_after_s": null,
+          "verdict": "pass"
+        },
+        {
+          "body_state": "json",
+          "checked_at": "2026-12-07T19:14:27+00:00",
+          "completion_tokens": 768,
+          "cost_usd_reported": 0,
+          "elapsed_ms": 14900,
+          "endpoint": "https://ai-gateway.kilo.ai/api/v1/chat/completions",
+          "error_code": null,
+          "finish_reason": "length",
+          "http": 200,
+          "limit_scope": null,
+          "name": "constrained_choice",
+          "prompt_tokens": 85,
+          "reasoning_tokens": 768,
+          "retry_after_s": null,
+          "verdict": "unexpected_finish"
+        }
+      ],
+      "catalog_check_utc": "2026-12-07T19:14:08+00:00",
+      "catalog_eligible": true,
+      "catalog_http": 200,
+      "max_tokens": 768,
+      "median_http_200_ms": 6602,
+      "model": "nvidia/nemotron-3.5-lightning:free",
+      "passed": 2,
+      "planned": 3,
+      "provider": "kilo",
+      "schema_version": 1,
+      "scope": "one ordered set of three simple synthetic cases; not a reliability or SLO estimate"
+    }
+  ]
+}
