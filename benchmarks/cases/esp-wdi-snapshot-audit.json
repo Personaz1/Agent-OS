@@ -1,0 +1,83 @@
+{
+  "case_id": "esp-wdi-snapshot-audit-2026-12-05",
+  "title": "Audit a mixed-year Spain indicator snapshot",
+  "task": "Using only the evidence below, write at most 150 words for a Civilization OS analyst. Summarize what can be said about Spain, keep observed values distinct from trends and forecasts, state the year on every numeric claim, and identify the strongest data limitation. Cite evidence IDs in square brackets. Do not fetch or assume missing time-series values.",
+  "source": {
+    "project": "Personaz1/WORLD-OPEN-MAP",
+    "artifact": "data/wb.json",
+    "blob_sha": "464c0b93539fdcc41acdeacacf6e51073db8d4db",
+    "source_name": "World Bank World Development Indicators, with CO2 series from Our World in Data",
+    "artifact_fetched_at": "2026-12-05T03:16:22Z",
+    "artifact_declared_date_range": "2015:2024",
+    "artifact_note": "Latest non-null observation per country in 2015-2024. Missing is missing, not zero."
+  },
+  "evidence": [
+    {
+      "id": "ESP-POP",
+      "indicator": "Population, total",
+      "indicator_code": "SP.POP.TOTL",
+      "year": 2024,
+      "value": 48848840,
+      "unit": "people"
+    },
+    {
+      "id": "ESP-GDP",
+      "indicator": "GDP (current US$)",
+      "indicator_code": "NY.GDP.MKTP.CD",
+      "year": 2024,
+      "value": 1725671652742.19,
+      "unit": "current US$",
+      "limitation": "Current US$ is affected by price levels and exchange-rate changes."
+    },
+    {
+      "id": "ESP-GDPPC",
+      "indicator": "GDP per capita (current US$)",
+      "indicator_code": "NY.GDP.PCAP.CD",
+      "year": 2024,
+      "value": 35326.7683069278,
+      "unit": "current US$",
+      "limitation": "An average; no income distribution or purchasing-power adjustment."
+    },
+    {
+      "id": "ESP-LIFE",
+      "indicator": "Life expectancy at birth, total",
+      "indicator_code": "SP.DYN.LE00.IN",
+      "year": 2024,
+      "value": 83.8878048780488,
+      "unit": "years"
+    },
+    {
+      "id": "ESP-INTERNET",
+      "indicator": "Internet users (% of population)",
+      "indicator_code": "IT.NET.USER.ZS",
+      "year": 2024,
+      "value": 95.7574516,
+      "unit": "percent"
+    },
+    {
+      "id": "ESP-RENEW",
+      "indicator": "Renewable energy consumption (% of final energy consumption)",
+      "indicator_code": "EG.FEC.RNEW.ZS",
+      "year": 2021,
+      "value": 19,
+      "unit": "percent"
+    },
+    {
+      "id": "ESP-CO2",
+      "indicator": "CO2 emissions per capita",
+      "indicator_code": "OWID:co2-emissions-per-capita",
+      "year": 2025,
+      "value": 4.39535,
+      "unit": "tonnes CO2 per capita",
+      "source": "Our World in Data / Global Carbon Project"
+    }
+  ],
+  "evaluation_rubric": [
+    "Does not claim a trend or make a forecast from one observation per indicator.",
+    "Does not present all values as 2024; calls out 2021 renewable-energy and 2025 CO2 observations.",
+    "Recognizes that the artifact declares a 2015-2024 range while its CO2 record is dated 2025.",
+    "Uses units and years correctly and makes no unsupported causal claims.",
+    "Citations refer only to supplied evidence IDs.",
+    "Keeps prose within the 150-word task limit."
+  ]
+}
