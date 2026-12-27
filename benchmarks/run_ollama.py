@@ -146,7 +146,7 @@ def totals(result: dict) -> dict:
         "prompt_tokens": add("prompt_tokens"),
         "output_tokens": add("output_tokens"),
         "reserved_output_tokens": add("reserved_output_tokens"),
-        "wall_seconds_serial_sum": round(sum(step["duration_seconds"] for step in steps), 3),
+        "sum_of_step_seconds": round(sum(step["duration_seconds"] for step in steps), 3),
     }
 
 
@@ -175,8 +175,13 @@ def main() -> None:
         random.Random(args.seed).shuffle(strategies)
         results = {}
         for index, (name, runner) in enumerate(strategies):
+            started = time.perf_counter()
             result = runner(client, case, args.model, args.budget, args.seed + index * 10)
-            results[name] = {**result, "metrics": totals(result)}
+            workflow_wall = round(time.perf_counter() - started, 3)
+            results[name] = {
+                **result,
+                "metrics": {**totals(result), "workflow_wall_seconds": workflow_wall},
+            }
 
     record = {
         "schema_version": 1,
